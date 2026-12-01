@@ -71,7 +71,7 @@ All 1024x1024 gray. Each one checks something specific:
 - checker_32, stripes_v_8, stripes_h_8, diagonal_lines, siemens_star, circles, text: strong edges in every direction.
 - noise_uniform, salt_pepper: worst case for clamping to 0 and 255.
 - dots_sparse, impulse_center: one bright pixel. With k=3 its raw value is 4*255, which clamps to 255. Its neighbours get 128-255, which clamps to 0.
-- step_edge: one vertical edge in the middle and every row the same, which makes a wrong halo row easy to spot.
+- step_edge: one vertical edge in the middle, every row the same. Good for the edge itself, but it can't catch a wrong halo row (every row is identical). stripes_h_8 can.
 
 ### images/synthetic/edge_cases/
 - tiny_5x5.png: the hand example.
