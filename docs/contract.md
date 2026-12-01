@@ -6,7 +6,7 @@ The contract is Section 7 of HPF\_Team\_Plan.pdf, unchanged, except:
 
 \- For odd k >= 5 (the bonus): all -1, centre k\*k - 1.
 
-\- Sequential timing uses std::chrono (not omp\_get\_wtime)
+\- Sequential timing uses omp\_get\_wtime
 
 \- Never include omp.h in common/ files
 
