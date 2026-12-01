@@ -1,0 +1,18 @@
+digraph mpi {
+  rankdir=TB; node [shape=box, style="rounded,filled", fillcolor="#eef4ff", fontname="Arial", fontsize=11]; edge [fontname="Arial", fontsize=10];
+  init [label="MPI_Init, rank, p"];
+  load [label="rank 0: read args, check k,\nload_gray -> W, H", fillcolor="#fff4e0"];
+  bcast [label="MPI_Bcast {W, H, k}\n(total timer starts)"];
+  err [label="W == 0 ?", shape=diamond, style=filled, fillcolor="#ffe8e8"];
+  stop [label="all ranks: MPI_Finalize, exit 1", fillcolor="#ffe8e8"];
+  pad [label="rows = ceil(H / p), Hpad = rows * p\nrank 0: padded copy, extra rows = row H-1", fillcolor="#fff4e0"];
+  scat [label="MPI_Scatter rows*W pixels\ninto local + r*W"];
+  halo [label="exchange_halos (M4)\nr rows from each neighbour", fillcolor="#e8f8e8"];
+  comp [label="filter_rows(local, W, rows+2r, out, r, r+rows, k, K)\n(compute timer)"];
+  gath [label="MPI_Gather output rows to rank 0\n(total timer stops)"];
+  tg [label="MPI_Gather compute times -> rank 0 takes max"];
+  save [label="rank 0: save first H rows,\nprint RESULT line", fillcolor="#fff4e0"];
+  fin [label="MPI_Finalize"];
+  init -> load -> bcast -> err; err -> stop [label="yes"]; err -> pad [label="no"];
+  pad -> scat -> halo -> comp -> gath -> tg -> save -> fin;
+}

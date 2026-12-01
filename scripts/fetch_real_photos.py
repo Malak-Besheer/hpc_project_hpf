@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Downloads real, freely usable photos and builds the benchmark sizes from the HPF plan.
-Run on YOUR machine (needs internet):   pip install pillow   then   python fetch_real_photos.py
+Downloads free-to-use real photos and makes the benchmark sizes from the team plan.
+Needs internet and Pillow:   pip install pillow   then   python fetch_real_photos.py
 
 Sources:
   * Kodak Lossless True Color Image Suite (24 photos, 768x512, released for unrestricted use)
     http://r0k.us/graphics/kodak/kodak/kodimNN.png
   * Picsum Photos (random Unsplash photos, free to use) https://picsum.photos/seed/<seed>/<w>/<h>.jpg
 Output: ./real_photos/kodak/*.png, ./real_photos/large/*.jpg, ./real_photos/sizes/*.png
-Not tested from the sandbox (no internet there) - if a URL fails, the script prints it and moves on.
+If a URL fails, the script prints it and goes on to the next one.
 """
 import os, sys, urllib.request
 from PIL import Image
