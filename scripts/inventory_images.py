@@ -3,7 +3,7 @@
 Usage:  python inventory_images.py <folder>
 Needs:  pip install pillow
 Output: prints a table, writes inventory.csv and contact_sheet.jpg (in the current folder)
-Nothing is modified or uploaded; it only reads your images.
+It only reads the images. Nothing is changed or uploaded.
 """
 import csv, os, sys
 from PIL import Image, ImageDraw
