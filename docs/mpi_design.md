@@ -67,4 +67,44 @@ Scatter writes into `local + r*W`, which leaves the halo rows free on both sides
 
 ## Part 2: halo exchange and guard (M4)
 
-*Lina: the drawing for 3 ranks with k = 3 and k = 5, the Sendrecv order, MPI_PROC_NULL, border replication on rank 0 and rank p-1, and the `rows < r` guard.*
+(Lina: replace each TODO with your own text. Instructions are in docs/M4_Lina/TASK.md.)
+
+### What a halo is
+
+TODO: two or three sentences. Why does a block need r = k/2 rows from each neighbour, and what goes wrong without them?
+
+### Who sends what (3 ranks)
+
+TODO: draw it on paper, take a photo, put it in `docs/` and link it here, or fill in the tables.
+
+k = 3 (r = 1), H = 12, so rows = 4 per rank:
+
+| rank | real rows (global) | sends up | sends down | top halo from | bottom halo from |
+|------|--------------------|----------|------------|---------------|------------------|
+| 0 | 0..3 | TODO | TODO | TODO (border) | TODO |
+| 1 | 4..7 | TODO | TODO | TODO | TODO |
+| 2 | 8..11 | TODO | TODO | TODO | TODO (border) |
+
+k = 5 (r = 2), same image:
+
+| rank | real rows (global) | sends up | sends down | top halo from | bottom halo from |
+|------|--------------------|----------|------------|---------------|------------------|
+| 0 | 0..3 | TODO | TODO | TODO | TODO |
+| 1 | 4..7 | TODO | TODO | TODO | TODO |
+| 2 | 8..11 | TODO | TODO | TODO | TODO |
+
+### The two Sendrecv calls
+
+TODO: what each call sends and receives (start address and count in `local`), and why Sendrecv cannot deadlock where Send-then-Recv can (Lab 6).
+
+### Rank 0 and rank p-1
+
+TODO: what MPI_PROC_NULL does, and how the top halo of rank 0 and the bottom halo of rank p-1 are filled (border replication, same as seq).
+
+### The guard
+
+TODO: when `rows < r` happens (give one example with numbers), what the program does, and why every rank still reaches MPI_Finalize.
+
+### Test results
+
+TODO: paste the last lines of `scripts\check_mpi.ps1` (the PASS/FAIL count).
