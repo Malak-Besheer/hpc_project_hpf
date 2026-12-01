@@ -4,7 +4,7 @@ Everything you own, in order. Each task says which file to edit and how to know 
 
 | # | Task | File | Done when |
 |---|------|------|-----------|
-| 1 | Get the code | (git) | you are on your own branch `m4-halo` |
+| 1 | Get the code | (git) | you are on your own branch `m4-halo`, made from `main` |
 | 2 | `exchange_halos()` | `mpi/hpf_mpi.cpp`, HALO (M4) section only | check script: no "output differs" |
 | 3 | Guard | `mpi/hpf_mpi.cpp`, the `GUARD (M4)` comment in `main()` | check script: guard lines say PASS |
 | 4 | Review `make_kernel` | `common/hpf.h` (Malak already wrote it; it was your function in the plan) | you can explain it |
@@ -19,11 +19,10 @@ Do not edit anything else. Other files belong to other people; if something in t
 ```
 git clone https://github.com/Malak-Besheer/hpc_project_hpf.git
 cd hpc_project_hpf
-git checkout m3-mpi
 git checkout -b m4-halo
 ```
 
-You start from Islam's branch because it has the MPI program. When you are done: `git push -u origin m4-halo` and tell Islam.
+`main` already has the MPI program. When you are done: `git push -u origin m4-halo` and tell Islam.
 
 Build and test everything with one command (needs Visual Studio 2022 and the MS-MPI SDK):
 
