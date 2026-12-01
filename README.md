@@ -15,13 +15,17 @@ The main objective is to implement the same filtering algorithm using all three 
 ## Building and Running
 Windows — Visual Studio 2022 (x64)
 Open x64 Native Tools Command Prompt for VS 2022 and navigate to the repository root directory.
+
 Sequential Version
 Compile:
 cl /EHsc /O2 /openmp /I common /I third_party seq\hpf_seq.cpp /Fe:hpf_seq.exe
+
 Run:
 hpf_seq.exe <input_image> <output_image> [k]
+
 Example:
 hpf_seq.exe images\scene_512x512.png output.png 3
+
 The kernel size defaults to 3 if omitted.
 
 OpenMP Version
@@ -33,8 +37,11 @@ Build and run instructions: To be added by M3/M4.
 
 ## Program Output
 Each implementation prints a result line using the following CSV format:
+
 RESULT,<version>,<W>,<H>,<k>,<p>,<compute_ms>,<total_ms>
+
 Field	Description
+
 version	Implementation: seq, omp, or mpi
 W	Image width
 H	Image height
