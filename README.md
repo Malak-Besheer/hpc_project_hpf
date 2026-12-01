@@ -32,7 +32,17 @@ OpenMP Version
 Build and run instructions: To be added by M2.
 
 MPI Version
-Build and run instructions: To be added by M3/M4.
+Needs MS-MPI (runtime + SDK); the SDK sets MSMPI_INC and MSMPI_LIB64.
+Compile:
+cl /EHsc /O2 /I common /I third_party /I "%MSMPI_INC%." mpi\hpf_mpi.cpp /Fe:hpf_mpi.exe /link /LIBPATH:"%MSMPI_LIB64%." msmpi.lib
+
+Run:
+mpiexec -n <P> hpf_mpi.exe <input_image> <output_image> [k]
+
+Example:
+mpiexec -n 4 hpf_mpi.exe benchmark\lena_1001x777_odd.png output.png 3
+
+Design notes: docs/mpi_design.md
 
 
 ## Program Output
