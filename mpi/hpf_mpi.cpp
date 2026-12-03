@@ -23,25 +23,27 @@ using namespace std;
 //   rows r .. r+rows-1          my real rows (already there from MPI_Scatter)
 //   rows r+rows .. rows+2r-1    bottom halo  (fill from the rank below)
 //
-// TODO (M4) steps:
-//   1. up   = rank - 1, or MPI_PROC_NULL if rank == 0
-//      down = rank + 1, or MPI_PROC_NULL if rank == p - 1
-//   2. MPI_Sendrecv: send my FIRST r real rows to up,
-//                    receive my BOTTOM halo (r rows) from down.   (tag 0)
-//   3. MPI_Sendrecv: send my LAST r real rows to down,
-//                    receive my TOP halo (r rows) from up.        (tag 1)
-//   4. rank 0 only:     copy real row r into each top halo row
-//      rank p-1 only:   copy real row r+rows-1 into each bottom halo row
-//      (the image border: same border replication as the sequential version)
-//
-// Everything below the line "PLACEHOLDER" is temporary. Delete it when you
-// write steps 1-4. It only copies each block's own edge rows, so -n 1 is right
-// but with p > 1 the rows next to every block border come out wrong.
+// Exchange halo rows with adjacent ranks and replicate the image borders.
 void exchange_halos(unsigned char* local, int rows, int W, int r, int rank, int p) {
-    // PLACEHOLDER (delete)
-    for (int i = 0; i < r; i++) {
-        memcpy(local + i * W, local + r * W, W);                           // top halo
-        memcpy(local + (r + rows + i) * W, local + (r + rows - 1) * W, W); // bottom halo
+    int up = (rank == 0) ? MPI_PROC_NULL : rank - 1;
+    int down = (rank == p - 1) ? MPI_PROC_NULL : rank + 1;
+    MPI_Status status;
+
+    MPI_Sendrecv(local + r * W, r * W, MPI_UNSIGNED_CHAR, up, 0,
+                 local + (r + rows) * W, r * W, MPI_UNSIGNED_CHAR, down, 0,
+                 MPI_COMM_WORLD, &status);
+
+    MPI_Sendrecv(local + rows * W, r * W, MPI_UNSIGNED_CHAR, down, 1,
+                 local, r * W, MPI_UNSIGNED_CHAR, up, 1,
+                 MPI_COMM_WORLD, &status);
+
+    if (rank == 0) {
+        for (int i = 0; i < r; i++)
+            memcpy(local + i * W, local + r * W, W);
+    }
+    if (rank == p - 1) {
+        for (int i = 0; i < r; i++)
+            memcpy(local + (r + rows + i) * W, local + (r + rows - 1) * W, W);
     }
 }
 // The guard goes in main() where it says GUARD (M4).
@@ -101,13 +103,14 @@ int main(int argc, char* argv[]) {
     int rows = (H + p - 1) / p;     // rows per rank
     int Hpad = rows * p;            // e.g. H = 10, p = 3 -> rows = 4, Hpad = 12
 
-    // GUARD (M4) TODO: a neighbour can only send r rows if it HAS r rows.
-    // if (rows < r):
-    //     rank 0 prints "ERROR: Too many processes for this image/kernel (rows per process < k/2)"
-    //     rank 0 frees img (free_image)
-    //     EVERY rank calls MPI_Finalize() and returns 1
-    // Every rank computes the same rows and r, so all of them take the same
-    // branch and nobody is left waiting in MPI_Scatter.
+    if (rows < r) {
+        if (rank == 0) {
+            cout << "ERROR: Too many processes for this image/kernel (rows per process < k/2)" << endl;
+            free_image(img);
+        }
+        MPI_Finalize();
+        return 1;
+    }
 
     int* K = make_kernel(k);        // each rank makes its own kernel
 
