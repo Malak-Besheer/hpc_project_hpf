@@ -36,18 +36,20 @@ The MPI program validates `k` on rank 0 and shares the failure through `info[0] 
 
 ## 4.3 Results for different k
 
-Using the same Lena input for each kernel keeps the comparison fair. At `k = 3`, the cross kernel responds to horizontal and vertical neighbours. At `k = 5` and `k = 9`, the neighbourhood is wider and all non-centre positions contribute, so larger-scale brightness changes influence the output as well as nearby edges. Strong sums are clipped to 0 or 255, so increasing `k` can make more regions saturate. The MPI checker confirms byte-for-byte agreement with the sequential output for each tested kernel size.
+The panels below use the same generated `scene_1024x1024.png` input, filtered sequentially with each kernel size. The `k = 3` cross kernel responds to its four direct neighbours; `k = 5` and `k = 9` include wider neighbourhoods and all non-centre positions. This changes the scale and strength of the highlighted structures, and large sums are clipped to 0 or 255. The MPI checker confirms byte-for-byte agreement with the sequential output for each tested kernel size.
+
+![Sequential filter outputs for k = 3, 5, and 9](4_bonus_k_comparison.png)
 
 ## 4.4 Timing vs k
 
 One run on `benchmark/lena_2048x2048.png` produced the following timings. Sequential and MPI binaries were built by `scripts/check_mpi.ps1`; MPI used 4 processes. Times are milliseconds and are one-run measurements, not averages.
 
-| k | seq ms | omp ms (threads = ?) | mpi compute ms (p = 4) | mpi total ms |
-|---|-------:|---------------------:|-----------------------:|-------------:|
-| 3 | 51.1725 | unavailable | 20.9365 | 24.8022 |
-| 5 | 123.549 | unavailable | 49.3094 | 53.2862 |
-| 7 | 315.448 | unavailable | 93.6582 | 97.2258 |
-| 9 | 375.231 | unavailable | 194.251 | 198.336 |
+| k | seq ms | omp ms | mpi compute ms (p = 4) | mpi total ms |
+|---|-------:|-------:|-----------------------:|-------------:|
+| 3 | 51.1725 | N/A | 20.9365 | 24.8022 |
+| 5 | 123.549 | N/A | 49.3094 | 53.2862 |
+| 7 | 315.448 | N/A | 93.6582 | 97.2258 |
+| 9 | 375.231 | N/A | 194.251 | 198.336 |
 
 There is no OpenMP implementation in this checkout, so its measurements are not available here. The timings are one run and can vary with system load. In general, work per pixel grows with the kernel area (approximately `k*k`), while halo data grows only with `r = k/2` rows; the Scatter/Gather payload is unchanged. Thus communication tends to be a smaller share of MPI time for larger kernels, although these measurements alone are not averaged enough to establish a scaling trend.
 

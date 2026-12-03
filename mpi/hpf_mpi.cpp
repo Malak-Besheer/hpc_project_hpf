@@ -46,7 +46,6 @@ void exchange_halos(unsigned char* local, int rows, int W, int r, int rank, int 
             memcpy(local + (r + rows + i) * W, local + (r + rows - 1) * W, W);
     }
 }
-// The guard goes in main() where it says GUARD (M4).
 // ========================== end of HALO (M4) ===========================
 
 int main(int argc, char* argv[]) {

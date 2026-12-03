@@ -59,11 +59,13 @@ Scatter writes into `local + r*W`, which leaves the halo rows free on both sides
 
 `total_ms` is measured on rank 0 from just before the `MPI_Bcast` to just after the image `MPI_Gather`. It includes Bcast, Scatter, the halo exchange, compute and Gather. Loading and saving the file are left out, as in seq and omp.
 
-### Tests run (2026-12-01)
+### Tests run (2026-12-04)
 
-- With Sendrecv halos (the team plan's design, in a scratch copy) at `-n 1, 2, 3, 4, 8`, the output is byte-identical to `hpf_seq` on 1001x777 (k = 3, 7), 2048x2048 (k = 5), 512x512 RGBA (k = 9) and 100x7 (k = 3; with 8 ranks each one has a single row).
-- With the placeholder halos now in the file, `-n 1` is identical. With p > 1 only the two rows on each side of a block border differ, e.g. rows 258/259 and 517/518 for 1001x777 at `-n 3`. That goes away once Part 2 is merged.
-- No args, a missing file, k = 4, k = abc, a broken PNG and an unwritable output path each print an error and exit with code 1 on all ranks. Nothing hangs.
+Ran `powershell -ExecutionPolicy Bypass -File scripts\check_mpi.ps1` after implementing the halo exchange and guard. The script rebuilt the sequential and MPI programs, tested its six configured images across `k = 3, 5, 7, 9` and process counts `1, 2, 3, 4, 8`, compared output files byte-for-byte, and checked guard and invalid-input cases. It completed with:
+
+```
+PASS: 123   FAIL: 0
+```
 
 ## Part 2: halo exchange and guard (M4)
 
