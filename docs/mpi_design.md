@@ -67,44 +67,48 @@ Scatter writes into `local + r*W`, which leaves the halo rows free on both sides
 
 ## Part 2: halo exchange and guard (M4)
 
-(Lina: replace each TODO with your own text. Instructions are in docs/M4_Lina/TASK.md.)
-
 ### What a halo is
 
-TODO: two or three sentences. Why does a block need r = k/2 rows from each neighbour, and what goes wrong without them?
+The filter reaches `r = k/2` rows above and below each output row. A rank therefore needs up to `r` real rows from each neighbouring block to compute its own edge rows. Without those halo rows, each rank would use the wrong pixels at its block boundaries, producing visible horizontal lines in the filtered image.
 
 ### Who sends what (3 ranks)
 
-TODO: draw it on paper, take a photo, put it in `docs/` and link it here, or fill in the tables.
+The send directions below name the destination; the row numbers are global image rows. “None” means the peer is `MPI_PROC_NULL`.
 
 k = 3 (r = 1), H = 12, so rows = 4 per rank:
 
 | rank | real rows (global) | sends up | sends down | top halo from | bottom halo from |
 |------|--------------------|----------|------------|---------------|------------------|
-| 0 | 0..3 | TODO | TODO | TODO (border) | TODO |
-| 1 | 4..7 | TODO | TODO | TODO | TODO |
-| 2 | 8..11 | TODO | TODO | TODO | TODO (border) |
+| 0 | 0..3 | none | row 3 | border (copy row 0) | rank 1, row 4 |
+| 1 | 4..7 | row 4 | row 7 | rank 0, row 3 | rank 2, row 8 |
+| 2 | 8..11 | row 8 | none | rank 1, row 7 | border (copy row 11) |
 
 k = 5 (r = 2), same image:
 
 | rank | real rows (global) | sends up | sends down | top halo from | bottom halo from |
 |------|--------------------|----------|------------|---------------|------------------|
-| 0 | 0..3 | TODO | TODO | TODO | TODO |
-| 1 | 4..7 | TODO | TODO | TODO | TODO |
-| 2 | 8..11 | TODO | TODO | TODO | TODO |
+| 0 | 0..3 | none | rows 2..3 | border (copy row 0 twice) | rank 1, rows 4..5 |
+| 1 | 4..7 | rows 4..5 | rows 6..7 | rank 0, rows 2..3 | rank 2, rows 8..9 |
+| 2 | 8..11 | rows 8..9 | none | rank 1, rows 6..7 | border (copy row 11 twice) |
 
 ### The two Sendrecv calls
 
-TODO: what each call sends and receives (start address and count in `local`), and why Sendrecv cannot deadlock where Send-then-Recv can (Lab 6).
+The first call sends the first `r` real rows, starting at `local + r*W`, to `up`, and receives the bottom halo at `local + (r+rows)*W` from `down`. Both counts are `r*W` `MPI_UNSIGNED_CHAR` elements, with tag 0. The second sends the last `r` real rows from `local + rows*W` to `down` and receives the top halo at `local` from `up`, again `r*W` elements, with tag 1.
+
+With separate blocking `MPI_Send` then `MPI_Recv`, every rank can wait in its send for a receive that no rank has posted yet. `MPI_Sendrecv` pairs the send and receive in one operation, avoiding that send-first circular wait.
 
 ### Rank 0 and rank p-1
 
-TODO: what MPI_PROC_NULL does, and how the top halo of rank 0 and the bottom halo of rank p-1 are filled (border replication, same as seq).
+`MPI_PROC_NULL` acts as an absent peer: a send or receive to it completes without transferring data. Thus rank 0 has no rank above it, and rank `p-1` has no rank below it. The receive does not supply image-border pixels, so rank 0 copies its first real row into all top halo rows, and rank `p-1` copies its last real row into all bottom halo rows. This matches the sequential filter's clamped image-border behavior. These are separate conditions so the single-process case fills both borders.
 
 ### The guard
 
-TODO: when `rows < r` happens (give one example with numbers), what the program does, and why every rank still reaches MPI_Finalize.
+The guard runs when a rank owns fewer than `r` rows and therefore cannot provide the requested halo to its neighbor. For example, an image of height 5 with `k = 7` on 3 ranks gives `rows = ceil(5/3) = 2` and `r = 3`. Rank 0 prints the error and frees the loaded image; all ranks take the same branch because `rows` and `r` are computed from the broadcast dimensions and kernel size. Each rank then calls `MPI_Finalize` and returns before any rank enters `MPI_Scatter`.
 
 ### Test results
 
-TODO: paste the last lines of `scripts\check_mpi.ps1` (the PASS/FAIL count).
+The full `scripts\check_mpi.ps1` run completed successfully, including output comparisons, guard cases, and invalid-input cases:
+
+```
+PASS: 123   FAIL: 0
+```
