@@ -1,10 +1,10 @@
 # 4. Bonus: any odd kernel size k (M4, Lina)
 
-> M4 contribution for M5 to merge into the report.
+> Draft for M5 to merge into the report.
 
 ## 4.1 The kernel
 
-For `k = 3`, `make_kernel` returns the required cross-shaped kernel:
+For k = 3, `make_kernel` returns the kernel from the project spec:
 
 ```
  0 -1  0
@@ -12,7 +12,7 @@ For `k = 3`, `make_kernel` returns the required cross-shaped kernel:
  0 -1  0
 ```
 
-For odd `k >= 5`, every entry is `-1` except the centre, which is `k*k - 1`. For `k = 5`, that gives:
+For odd k >= 5, every weight is -1 except the centre, which is `k*k - 1`. For k = 5:
 
 ```
 -1 -1 -1 -1 -1
@@ -22,40 +22,42 @@ For odd `k >= 5`, every entry is `-1` except the centre, which is `k*k - 1`. For
 -1 -1 -1 -1 -1
 ```
 
-The centre cancels the other `k*k - 1` entries, so the weights sum to zero. A flat neighbourhood therefore has filter sum zero and produces the neutral output value 128 after the program adds its offset. The `k = 3` kernel also sums to zero.
+The weights add up to 0: there are `k*k - 1` weights of -1, and the centre is `k*k - 1`. The k = 3 kernel also adds up to 0 (4 - 4). So on a flat area, where all pixels are the same, the sum is 0 and the output is the middle grey 128. Only places where the brightness changes (edges and fine detail) move the output away from 128.
 
 ## 4.2 Input checking
 
-`make_kernel` rejects even `k` and values below 3 by returning `NULL`; the caller reports an error and exits. For `k = 4`, the sequential program prints:
+If k is even or less than 3, `make_kernel` returns `NULL` and the program prints an error and exits. For k = 4 the sequential program prints:
 
 ```
 ERROR: k must be odd and >= 3
 ```
 
-The MPI program validates `k` on rank 0 and shares the failure through `info[0] = 0`, so all ranks exit instead of entering the scatter.
+In the MPI program only rank 0 checks k. If it is wrong, rank 0 broadcasts W = 0 (`info[0] = 0`), so every rank stops right after the Bcast instead of waiting in the Scatter.
 
 ## 4.3 Results for different k
 
-The panels below use the same generated `scene_1024x1024.png` input, filtered sequentially with each kernel size. The `k = 3` cross kernel responds to its four direct neighbours; `k = 5` and `k = 9` include wider neighbourhoods and all non-centre positions. This changes the scale and strength of the highlighted structures, and large sums are clipped to 0 or 255. The MPI checker confirms byte-for-byte agreement with the sequential output for each tested kernel size.
+The picture shows the sequential output for k = 3, 5 and 9 on the same input, `scene_1024x1024.png`. The k = 3 kernel only compares each pixel with its 4 direct neighbours. k = 5 and k = 9 compare it with every pixel in a bigger square, so they pick up larger structures and give stronger responses. Many sums then go past 0 or 255 and get clipped. The MPI output is byte-identical to this for every k (see 4.5).
 
 ![Sequential filter outputs for k = 3, 5, and 9](4_bonus_k_comparison.png)
 
 ## 4.4 Timing vs k
 
-One run on `benchmark/lena_2048x2048.png` produced the following timings. Sequential and MPI binaries were built by `scripts/check_mpi.ps1`; MPI used 4 processes. Times are milliseconds and are one-run measurements, not averages.
+`benchmark/lena_2048x2048.png`, MPI with 4 processes on one laptop. Every number is the median of 5 runs, in ms. comm is `total - compute`, roughly the time MPI spends moving data.
 
-| k | seq ms | omp ms | mpi compute ms (p = 4) | mpi total ms |
-|---|-------:|-------:|-----------------------:|-------------:|
-| 3 | 51.1725 | N/A | 20.9365 | 24.8022 |
-| 5 | 123.549 | N/A | 49.3094 | 53.2862 |
-| 7 | 315.448 | N/A | 93.6582 | 97.2258 |
-| 9 | 375.231 | N/A | 194.251 | 198.336 |
+| k | seq | omp (threads = ?) | mpi compute (p = 4) | mpi total (p = 4) | comm | comm share of mpi total |
+|---|----:|----:|----:|----:|----:|----:|
+| 3 | 59.5 | TODO (M2) | 14.7 | 18.9 | 4.1 | 22% |
+| 5 | 130.7 | TODO (M2) | 40.0 | 42.9 | 3.0 | 7% |
+| 7 | 243.7 | TODO (M2) | 77.5 | 81.2 | 3.6 | 4% |
+| 9 | 370.6 | TODO (M2) | 106.3 | 109.5 | 3.2 | 3% |
 
-There is no OpenMP implementation in this checkout, so its measurements are not available here. The timings are one run and can vary with system load. In general, work per pixel grows with the kernel area (approximately `k*k`), while halo data grows only with `r = k/2` rows; the Scatter/Gather payload is unchanged. Thus communication tends to be a smaller share of MPI time for larger kernels, although these measurements alone are not averaged enough to establish a scaling trend.
+The OpenMP column is waiting for Rawan's OpenMP version.
+
+The work per pixel grows with the number of kernel weights, k x k (9, 25, 49, 81), and the seq time grows about the same way. The data MPI moves hardly changes with k: Scatter and Gather move the same image, and the halo only grows from 1 to 4 rows. So communication stays around 3-4 ms while compute grows, and its share of the MPI time falls from 22% at k = 3 to 3% at k = 9. A bigger k means more arithmetic for every byte sent, which is the case where MPI pays off most.
 
 ## 4.5 Correctness
 
-The full `scripts/check_mpi.ps1` run tested the configured images, process counts and `k = 3, 5, 7, 9`, including clean guard and invalid-input cases. It ended with:
+`scripts/check_mpi.ps1` already tests k = 3, 5, 7 and 9 on 6 images with 1, 2, 3, 4 and 8 processes, plus the guard cases and bad input. It ends with:
 
 ```
 PASS: 123   FAIL: 0

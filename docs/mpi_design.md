@@ -61,21 +61,25 @@ Scatter writes into `local + r*W`, which leaves the halo rows free on both sides
 
 ### Tests run (2026-12-04)
 
-Ran `powershell -ExecutionPolicy Bypass -File scripts\check_mpi.ps1` after implementing the halo exchange and guard. The script rebuilt the sequential and MPI programs, tested its six configured images across `k = 3, 5, 7, 9` and process counts `1, 2, 3, 4, 8`, compared output files byte-for-byte, and checked guard and invalid-input cases. It completed with:
+`scripts\check_mpi.ps1` builds seq and mpi, runs 6 images with k = 3, 5, 7, 9 and `-n 1, 2, 3, 4, 8`, and compares every MPI output byte by byte with seq. With the halo exchange from Part 2 it ends with:
 
 ```
 PASS: 123   FAIL: 0
 ```
 
+The big images give the same result outside the script: 2048x2048 (k = 3 at `-n 4`, k = 9 at `-n 3`), 8192x8192 (k = 3 at `-n 4`, k = 7 at `-n 8`) and 1920x1080 (k = 5 at `-n 6`) are all byte-identical to seq.
+
+No args, a missing file, k = 4, k = abc, a broken PNG and an unwritable output path each print an error and exit with code 1 on all ranks. Nothing hangs.
+
 ## Part 2: halo exchange and guard (M4)
 
 ### What a halo is
 
-The filter reaches `r = k/2` rows above and below each output row. A rank therefore needs up to `r` real rows from each neighbouring block to compute its own edge rows. Without those halo rows, each rank would use the wrong pixels at its block boundaries, producing visible horizontal lines in the filtered image.
+To filter one row we need the `r = k/2` rows above it and the `r` rows below it. For the first and last `r` rows of a block, some of those rows belong to the neighbouring rank. The copies we get from the neighbours are the halo rows. Without them a rank would filter its edge rows with the wrong pixels, and the output would have a wrong line at every block border.
 
 ### Who sends what (3 ranks)
 
-The send directions below name the destination; the row numbers are global image rows. “None” means the peer is `MPI_PROC_NULL`.
+Row numbers are global image rows. "none" means the neighbour is `MPI_PROC_NULL`.
 
 k = 3 (r = 1), H = 12, so rows = 4 per rank:
 
@@ -95,22 +99,19 @@ k = 5 (r = 2), same image:
 
 ### The two Sendrecv calls
 
-The first call sends the first `r` real rows, starting at `local + r*W`, to `up`, and receives the bottom halo at `local + (r+rows)*W` from `down`. Both counts are `r*W` `MPI_UNSIGNED_CHAR` elements, with tag 0. The second sends the last `r` real rows from `local + rows*W` to `down` and receives the top halo at `local` from `up`, again `r*W` elements, with tag 1.
+Both calls move `r*W` values of type `MPI_UNSIGNED_CHAR`.
 
-With separate blocking `MPI_Send` then `MPI_Recv`, every rank can wait in its send for a receive that no rank has posted yet. `MPI_Sendrecv` pairs the send and receive in one operation, avoiding that send-first circular wait.
+1. Tag 0: send my first `r` real rows (from `local + r*W`) to `up`, and receive my bottom halo (into `local + (r+rows)*W`) from `down`.
+2. Tag 1: send my last `r` real rows (from `local + rows*W`) to `down`, and receive my top halo (into `local`) from `up`.
+
+Why not `MPI_Send` and then `MPI_Recv`? If every rank sends first, each send can wait for a receive that nobody has posted yet, because all the ranks are still stuck in their sends. That is the deadlock from Lab 6. `MPI_Sendrecv` does the send and the receive together, so this can't happen.
 
 ### Rank 0 and rank p-1
 
-`MPI_PROC_NULL` acts as an absent peer: a send or receive to it completes without transferring data. Thus rank 0 has no rank above it, and rank `p-1` has no rank below it. The receive does not supply image-border pixels, so rank 0 copies its first real row into all top halo rows, and rank `p-1` copies its last real row into all bottom halo rows. This matches the sequential filter's clamped image-border behavior. These are separate conditions so the single-process case fills both borders.
+Rank 0 has nobody above it and rank p-1 has nobody below it, so their `up` / `down` is `MPI_PROC_NULL`. A send or receive with `MPI_PROC_NULL` returns at once and moves no data, so every rank can run the same two calls.
+
+That leaves rank 0's top halo and rank p-1's bottom halo empty. We fill them the way seq handles the image border: rank 0 copies its first real row into every top halo row, and rank p-1 copies its last real row into every bottom halo row. These are two separate `if`s, not if/else, because with one process rank 0 is also rank p-1 and needs both.
 
 ### The guard
 
-The guard runs when a rank owns fewer than `r` rows and therefore cannot provide the requested halo to its neighbor. For example, an image of height 5 with `k = 7` on 3 ranks gives `rows = ceil(5/3) = 2` and `r = 3`. Rank 0 prints the error and frees the loaded image; all ranks take the same branch because `rows` and `r` are computed from the broadcast dimensions and kernel size. Each rank then calls `MPI_Finalize` and returns before any rank enters `MPI_Scatter`.
-
-### Test results
-
-The full `scripts\check_mpi.ps1` run completed successfully, including output comparisons, guard cases, and invalid-input cases:
-
-```
-PASS: 123   FAIL: 0
-```
+A neighbour can only send `r` rows if it has at least `r` rows. Example: a 5-row image with k = 7 on 3 ranks gives rows = ceil(5/3) = 2 but r = 3. In that case rank 0 prints the error and frees the image, and every rank calls `MPI_Finalize` and returns 1. All ranks compute `rows` and `r` from the same broadcast values, so they all take this branch together and none of them is left waiting in `MPI_Scatter`.
