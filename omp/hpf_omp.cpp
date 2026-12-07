@@ -43,8 +43,6 @@ int main(int argc, char* argv[]) {
     }
     unsigned char* out = new unsigned char[W * H];
 
-    // Use the requested team size; do not let OpenMP adjust it dynamically.
-    omp_set_dynamic(0);
     omp_set_num_threads(threads);
 
     // Time filtering only, including the parallel region overhead.

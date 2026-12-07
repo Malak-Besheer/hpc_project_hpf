@@ -1,76 +1,66 @@
-# OpenMP implementation and experiments (M2)
+# OpenMP notes (M2 — Rawan)
 
-**Owner:** Rawan
-**Experiment date:** 7 December 2026
+## Implementation
 
-## 1. Implementation
+- `omp/hpf_omp.cpp` uses the shared `image_io.h` and `hpf.h` functions. The row loop passes `out + y * W` so each call writes to its own row.
+- `omp_set_num_threads(threads)` requests the team size. The RESULT line keeps the requested count; the original tests did not record the actual team size.
+- Static uses preassigned rows, dynamic uses chunks of 16, and guided reduces chunk sizes as work runs out.
+- The input and kernel are read-only during filtering. Each thread writes different output rows. The implicit join finishes the loop before saving.
+- Total filtering work is O(W H k²), with ideal work per thread O(W H k² / p). Input and output storage is O(W H); kernel storage is O(k²).
 
-`omp/hpf_omp.cpp` loads a grayscale image, creates the shared HPF kernel, allocates a separate output buffer, requests the thread count, filters rows in parallel, saves the result, and releases allocated memory. It uses `common/image_io.h` and `common/hpf.h` without duplicating the sequential filter.
+## Correctness tests
 
-```cpp
-#pragma omp parallel for schedule(static)
-for (int y = 0; y < H; y++) {
-    filter_rows(img, W, H, out + y * W, y, y + 1, k, K);
-}
-```
+The original Windows tests compared PNG files with `fc.exe /b`.
 
-The combined directive implements fork-join and loop work sharing. Input pixels and kernel weights are shared and read-only during filtering; output rows are disjoint. The loop index and local convolution variables are private to their respective iterations/calls. No critical section, atomic operation or explicit lock is necessary. The implicit synchronization at the end ensures that all rows are ready before saving. Border replication, integer convolution, the +128 offset and clamping to [0,255] are handled by the common filter. The 3x3 kernel uses the four direct neighbors; larger odd kernels use -1 weights and center weight k*k-1. Complexity is O(W H k²) total work; ideal balanced parallel work is approximately O(W H k² / p), excluding overhead.
+| Suite | Passed | Failed |
+|---|---:|---:|
+| Six images, four kernels, four thread counts, three schedules | 288 | 0 |
+| 59 images, same kernels and thread counts, static | 944 | 0 |
 
-The default schedule is static. The optional schedule argument selects `dynamic,16` (chunks of 16 rows) or `guided` (decreasing chunk sizes). The program requests the chosen thread count with `omp_set_num_threads` and disables dynamic team adjustment. The RESULT field reports the requested count, not an independently measured actual team size.
+The suites overlap by 96 cases, so there were 1,136 distinct configurations and 1,232 executions. Kernels: 3, 5, 7, 9. Requested threads: 1, 2, 4, 8. Seven manual bad-input checks printed the expected messages; exit codes were not recorded separately.
 
-## 2. Correctness
+## Original benchmark setup
 
-| Suite | Executions | Passed | Failed |
-|---|---:|---:|---:|
-| Six representative images, four kernels, four thread counts, three schedules | 288 | 288 | 0 |
-| All 59 supported dataset images, four kernels, four thread counts, static | 944 | 944 | 0 |
-| Total valid-input executions | 1232 | 1232 | 0 |
+Windows, i5-10300H (4 physical cores, 8 logical processors), MSVC 19.51.36260 x64, `/O2 /EHsc /openmp`. Input: `images/synthetic/scene/scene_4096x4096.png`. Each configuration has five runs; 18 configurations gave 90 runs. The timer covers filtering and the parallel region, not allocation or image I/O. These measurements predate the thread-setting cleanup; the raw CSV files remain unchanged.
 
-The two suites overlap in 96 configurations (1136 distinct valid configurations). Kernels: 3, 5, 7, 9. Requested threads: 1, 2, 4, 8. `scripts/check_omp.ps1` generates sequential reference PNGs and compares each OpenMP PNG using `fc.exe /b`. Representative images include Kodak 01, 5x5, 100x7, 7x100, 512x512 RGBA and 1001x777 odd-sized scene. All comparisons passed on Windows, according to the recorded terminal output. Seven manual invalid-input checks (missing image, k=4, k=1, zero threads, negative threads, unknown schedule and missing arguments) produced the expected diagnostic or usage message; exit codes were not separately recorded. This establishes agreement with the shared sequential implementation for the tested inputs, not independent proof of the shared convolution algorithm.
+## Sequential baseline
 
-## 3. Experimental setup
+| Kernel | Median filtering time (ms) |
+|---:|---:|
+| 3 | 295.0 |
+| 9 | 1691.7 |
 
-- Windows, Intel Core i5-10300H @ 2.50 GHz, 4 physical cores, 8 logical processors.
-- MSVC 19.51.36260 x64, `/O2 /EHsc /openmp` for both executables.
-- Input: `images/synthetic/scene/scene_4096x4096.png` (16,777,216 pixels).
-- Five independent executable invocations per configuration; median of five reported filtering times in milliseconds. Loading and saving are excluded; OpenMP fork/join and scheduling overhead are included.
-- Scheduling: 4 requested threads, k=3 and 9. Scaling: static, 1/2/4/8/16 requested threads, k=3 and 9. Separate batches for static at four threads in each experiment; do not pool them.
-- 90 measured runs, 18 groups. Raw measurements, summary and CPU CSV files are generated by `scripts/bench_omp.ps1` in `tmp_omp_bench/`. All medians, speedups and efficiencies were recalculated from the supplied CSVs and verified.
-- Speedup = Tseq / Tomp; efficiency (%) = 100 * speedup / p, using the sequential median for the same kernel and requested thread count p.
+## Scheduling comparison (4 requested threads)
 
-## 4. Scheduling experiment (4 threads)
+| Kernel | Threads | Schedule | Median (ms) | Speedup | Efficiency (%) |
+|---:|---:|---|---:|---:|---:|
+| 3 | 4 | static | 90.4 | 3.26 | 81.5 |
+| 3 | 4 | dynamic (16 rows) | 84.8 | 3.48 | 87.0 |
+| 3 | 4 | guided | 95.6 | 3.08 | 77.1 |
+| 9 | 4 | static | 620.3 | 2.73 | 68.2 |
+| 9 | 4 | dynamic (16 rows) | 644.4 | 2.62 | 65.6 |
+| 9 | 4 | guided | 632.0 | 2.68 | 66.9 |
 
-| Kernel | Schedule | Median (ms) | Speedup | Efficiency (%) |
-|---:|---|---:|---:|---:|
-| 3 | static | 90.4499 | 3.261 | 81.53 |
-| 3 | dynamic | 84.7868 | 3.479 | 86.98 |
-| 3 | guided | 95.6484 | 3.084 | 77.10 |
-| 9 | static | 620.2600 | 2.727 | 68.18 |
-| 9 | dynamic | 644.3840 | 2.625 | 65.63 |
-| 9 | guided | 632.0370 | 2.677 | 66.91 |
+## Scaling comparison (static scheduling)
 
-Dynamic was fastest for k=3 (84.7868 ms), approximately 6.26% lower than static. Static was fastest for k=9 (620.260 ms). Guided was not fastest in either batch. Since each row has a similar computational cost, static remains the default: it avoids repeated work assignment and promotes contiguous access. The modest differences may reflect scheduling costs, CPU frequency or other system variability; the measurements do not isolate their causes.
+| Kernel | Threads | Schedule | Median (ms) | Speedup | Efficiency (%) |
+|---:|---:|---|---:|---:|---:|
+| 3 | 1 | static | 256.3 | 1.15 | 115.1 |
+| 3 | 2 | static | 156.5 | 1.88 | 94.2 |
+| 3 | 4 | static | 99.9 | 2.95 | 73.8 |
+| 3 | 8 | static | 62.5 | 4.72 | 59.0 |
+| 3 | 16 | static | 80.5 | 3.67 | 22.9 |
+| 9 | 1 | static | 1648.1 | 1.03 | 102.7 |
+| 9 | 2 | static | 935.8 | 1.81 | 90.4 |
+| 9 | 4 | static | 615.2 | 2.75 | 68.7 |
+| 9 | 8 | static | 418.7 | 4.04 | 50.5 |
+| 9 | 16 | static | 501.7 | 3.37 | 21.1 |
 
-## 5. Scaling experiment (static)
+## What the timings show
 
-Sequential medians: k=3 **294.991 ms**; k=9 **1691.670 ms**.
+Static is the default because the rows have equal-sized workloads. Dynamic was faster for k = 3, but not for k = 9. Eight requested threads were best in both static batches. Hyper-threads share physical core resources; at 16 threads the extra competition slows the program down. The one-thread speedup above 1 is a difference between measured runs or builds, not parallel acceleration. The two four-thread static batches are separate measurements.
 
-| Kernel | Threads | Median (ms) | Speedup | Efficiency (%) |
-|---:|---:|---:|---:|---:|
-| 3 | 1 | 256.3450 | 1.151 | 115.08 |
-| 3 | 2 | 156.5450 | 1.884 | 94.22 |
-| 3 | 4 | 99.8577 | 2.954 | 73.85 |
-| 3 | 8 | 62.5475 | 4.716 | 58.95 |
-| 3 | 16 | 80.4623 | 3.666 | 22.91 |
-| 9 | 1 | 1648.0600 | 1.026 | 102.65 |
-| 9 | 2 | 935.7580 | 1.808 | 90.39 |
-| 9 | 4 | 615.2140 | 2.750 | 68.74 |
-| 9 | 8 | 418.6550 | 4.041 | 50.51 |
-| 9 | 16 | 501.6590 | 3.372 | 21.08 |
-
-Eight threads gave the best observed static-schedule performance for both kernels: 62.5475 ms (4.716x) for k=3 and 418.655 ms (4.041x) for k=9. At 16 threads, execution time increased relative to eight threads, consistent with oversubscription on an eight-logical-processor CPU. Hardware resource sharing, runtime overhead and scheduling can limit scaling. The one-thread ratios above 1 (and efficiencies above 100%) are measured differences between implementations/runs, not evidence of parallel acceleration. Compiler code generation and run-to-run variation are possible explanations. Serial image I/O is excluded here, so end-to-end speedup is not established.
-
-## 6. Reproduction and build verification
+## Running the tests
 
 From the repository root in an x64 Visual Studio Developer Command Prompt:
 
@@ -78,12 +68,12 @@ From the repository root in an x64 Visual Studio Developer Command Prompt:
 build\build_windows.cmd seq
 build\build_windows.cmd omp
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1
+copy tmp_omp_check\correctness.csv tmp_omp_check\correctness_288.csv
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1 -AllImages -Ks "3,5,7,9" -Threads "1,2,4,8" -Schedules "static"
+copy tmp_omp_check\correctness.csv tmp_omp_check\correctness_full.csv
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bench_omp.ps1
 ```
 
-Back up `tmp_omp_check/correctness.csv` after each suite before running the next; the script overwrites it. The Windows build script was verified for seq, omp and mpi. The Visual Studio solution (`build/visual_studio/HPF.sln`) was rebuilt in Release x64 on Visual Studio 2026 using the installed v145 toolset: 3 succeeded, 0 failed, 0 skipped (4.390 seconds). MS-MPI runtime and SDK are required for MPI. Use environment variables for SDK paths rather than committing machine-specific absolute paths. The Linux Makefile is provided; Linux MPI compilation and other-machine portability remain unverified. Visual Studio executable output is under `build/x64/Release/`; the scripts above use command-line executables under `build/`.
+The correctness script overwrites its CSV each time, so copy it before running another suite. The Windows build script and Release x64 solution were tested with v145 for all three versions. The solution outputs to `build/x64/Release/`; the command-line scripts use `build/`. MPI requires MS-MPI runtime and SDK on Windows. Linux builds use `make -C build seq omp`; MPI needs an MPI C++ compiler.
 
-## 7. Handoff and limitations
-
-Share the original benchmark CSV files with M5 for the report. These results are the OpenMP-specific experiments on Rawan's laptop; they must not be mixed with sequential or MPI timings from a different machine when calculating a team-wide speedup. Preserve the correctness CSV backups and the rebuild screenshot as evidence. Do not commit temporary PNGs, executables, object files or IDE caches. The final report and README should use the same measured values and state the test scope. Cross-review with M1 remains a separate task.
+Original evidence: [correctness 288](M2_Rawan/correctness_288.csv), [full dataset](M2_Rawan/correctness_full.csv), [runs](M2_Rawan/runs.csv), [summary](M2_Rawan/summary.csv), [CPU](M2_Rawan/cpu.csv).

@@ -7,7 +7,7 @@ digraph OpenMP_HPF {
   valid [shape=diamond, style=filled, label="Arguments and\nkernel valid?", fillcolor="#FFF4D6"];
   kernel [label="Create HPF kernel\nLoad grayscale input image"];
   loaded [shape=diamond, style=filled, label="Image loaded?", fillcolor="#FFF4D6"];
-  setup [label="Allocate output buffer\nDisable dynamic team adjustment\nSet requested thread count"];
+  setup [label="Allocate output buffer\nSet requested thread count"];
   timer [label="Start timer: omp_get_wtime()"];
   schedule [shape=diamond, style=filled, label="Selected\nschedule?", fillcolor="#FFF4D6"];
   static [label="static\nPreassigned row blocks", fillcolor="#DBEAFE"];
