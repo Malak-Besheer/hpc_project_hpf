@@ -1,27 +1,8 @@
 # 2. OpenMP version (M2, Rawan)
 
-## 2.1 Shared-memory parallelization
+## 2.1 How the image is divided
 
-The OpenMP implementation (`omp/hpf_omp.cpp`) uses multiple threads within one process to apply the high-pass filter. All threads can read the complete grayscale input image and the same convolution kernel. Unlike MPI, this approach does not require scattering the image, exchanging halo rows or gathering the output. A separate output buffer prevents filtering from modifying pixels that other threads still need to read.
-
-The program accepts an input path, output path, optional odd kernel size (default 3), requested thread count (default 4), and scheduling policy (default static). It uses the common `load_gray`, `make_kernel`, `filter_rows` and `save_gray` functions so the filtering rules remain consistent with the sequential implementation.
-
-## 2.2 Program flow
-
-![OpenMP program flowchart](../docs/omp_flow.png)
-
-*Figure: OpenMP fork-join execution and error-handling paths.*
-
-1. Read arguments and validate the thread count, scheduling policy and kernel size.
-2. Create the kernel, load the input as grayscale and allocate the output buffer.
-3. Disable dynamic team adjustment using `omp_set_dynamic(0)` and request the selected number of threads using `omp_set_num_threads(threads)`.
-4. Start the timer and execute the row loop using the selected OpenMP schedule.
-5. Each thread processes its assigned rows using the common filter. At the end of the parallel region, all threads have completed their work.
-6. Stop the timer, save the output image, print the RESULT line and release allocated memory. Invalid arguments and image I/O failures produce diagnostics or usage instructions.
-
-## 2.3 Row decomposition and synchronization
-
-The default implementation uses the combined parallel-for directive:
+The OpenMP version uses the same filter as the sequential program. It loads the grayscale image, creates the kernel and allocates a separate output image. All threads can read the input and kernel. We use `omp_set_num_threads(threads)` to request the number of threads (4 by default).
 
 ```cpp
 #pragma omp parallel for schedule(static)
@@ -30,30 +11,28 @@ for (int y = 0; y < H; y++) {
 }
 ```
 
-Each iteration processes one complete row. The input pointer addresses the entire image, allowing a thread to read neighboring rows even when those rows are assigned to another thread. The output pointer is offset by `y * W` because `filter_rows` writes its selected rows relative to the supplied destination pointer. With static scheduling and no explicit chunk size, iterations are divided into approximately equal contiguous blocks. For example, a 512-row image with four threads can be divided into four blocks of 128 rows.
+Each loop iteration filters one row. For example, with 512 rows and four threads, static scheduling can give each thread 128 rows. The pointer `out + y * W` tells the filter where to write row `y`.
 
-The input image and kernel are shared and read-only during filtering; the output buffer is shared, but each iteration writes to a distinct row. The loop index and local variables inside the filtering function are private to their respective iterations or calls. Consequently, no critical section, atomic update or explicit lock is needed. The implicit synchronization at the end of the parallel region ensures that saving begins only after every output row is ready. Non-divisible heights and thread counts larger than the number of rows are handled by OpenMP's loop distribution without padding.
+There is no need for `critical` or `atomic` because threads never write to the same output row. They can read neighboring input rows without exchanging data. The loop index and the local variables inside the filter belong to each iteration or function call. The implicit join at the end of the loop makes sure all rows are finished before the image is saved.
 
-For an image of width W and height H and a k × k kernel, total convolution work is O(W H k²). Under ideal load balance, the work per thread is approximately O(W H k² / p), where p is the number of threads, excluding runtime overhead. The input and output arrays require O(W H) memory and the kernel requires O(k²) memory.
+## 2.2 Program flow
 
-## 2.4 Timing and scheduling experiment
+![OpenMP program flowchart](../docs/omp_flow.png)
 
-The filtering interval is measured using `omp_get_wtime()` before and after the scheduled parallel loop and converted to milliseconds. The interval includes parallel-region and scheduling overhead, but excludes image loading, saving and allocation. For OpenMP, `compute_ms` and `total_ms` report the same measured interval. The RESULT line reports the requested thread count; the actual team size was not measured separately.
+## 2.3 Scheduling and timing
 
-Three scheduling policies were tested: static (preassigned blocks), dynamic with chunks of 16 rows (threads request additional chunks), and guided (decreasing chunk sizes). The experiments ran on Windows with MSVC 19.51.36260 x64 and `/O2 /EHsc /openmp`, on an Intel Core i5-10300H with four physical cores and eight logical processors. The input was `images/synthetic/scene/scene_4096x4096.png`. Each configuration was run five times, and the median filtering time was recorded.
+Static assigns row blocks in advance. Dynamic assigns chunks of 16 rows when threads are ready for more work. Guided starts with larger chunks and reduces their size. We time the parallel loop using `omp_get_wtime()`, including thread startup and synchronization but not loading or saving the image.
 
-| Schedule (4 requested threads) | k = 3 median (ms) | k = 9 median (ms) |
+The following original tests used a 4096 x 4096 image, four requested threads, an Intel i5-10300H (4 cores, 8 logical processors), and MSVC with `/O2`. Each time is the median of five runs.
+
+| Schedule | k = 3 (ms) | k = 9 (ms) |
 |---|---:|---:|
-| Static | 90.4499 | 620.260 |
-| Dynamic (16) | 84.7868 | 644.384 |
-| Guided | 95.6484 | 632.037 |
+| Static | 90.4 | 620.3 |
+| Dynamic (16) | 84.8 | 644.4 |
+| Guided | 95.6 | 632.0 |
 
-Dynamic scheduling produced the lowest observed median for k = 3, while static produced the lowest median for k = 9. Static remains the default because the rows have broadly similar computational workloads, and preassignment avoids repeated scheduling decisions. The differences are modest and may also reflect run-to-run system variability; the experiment does not establish their exact causes.
+Dynamic was fastest for k = 3, while static was fastest for k = 9. Each row has the same number of pixels and kernel operations, so static is enough and we keep it as the default.
 
-## 2.5 Correctness and scaling
+## 2.4 Correctness
 
-The OpenMP output was compared byte-for-byte against the sequential output. The representative suite passed 288 out of 288 tests across six images, four kernels (3, 5, 7, 9), four requested thread counts (1, 2, 4, 8) and three scheduling policies. The full dataset suite passed 944 out of 944 tests across 59 images using static scheduling and the same kernels and thread counts. The two suites include 96 overlapping configurations, giving 1,232 successful test executions and 1,136 distinct configurations. These tests include odd dimensions, small images, non-square images and RGBA input. Seven manual invalid-input checks also produced the expected diagnostics or usage messages; exit codes were not separately recorded. These results establish agreement with the sequential reference for the tested cases, not independent validation of the shared filter.
-
-In the separate static-schedule scaling experiment, eight requested threads gave the lowest median for both kernels: 62.5475 ms for k = 3 and 418.655 ms for k = 9, corresponding to speedups of 4.716× and 4.041× against the respective sequential medians. Performance declined at 16 requested threads, consistent with oversubscription of the eight logical processors. The detailed timings and efficiency values are provided in the Section 4.4 contribution and `docs/omp_notes.md`.
-
-The raw measurements and correctness logs are preserved in `docs/M2_Rawan/`. These OpenMP-specific experiments are from Rawan's laptop and must not be combined with timings measured on another machine to calculate comparative speedups. The final team-wide benchmark is to be consolidated by M5.
+All 288 representative tests and 944 full-dataset tests passed. We tested kernels 3, 5, 7 and 9, including small and non-square images. The representative tests covered all three schedules; the full dataset used static. OpenMP gave exactly the same bytes as the sequential program. The filter itself is checked by Malak's hand example.

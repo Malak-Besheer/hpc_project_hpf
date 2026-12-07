@@ -6,42 +6,41 @@ Measured on 7 December 2026, Intel Core i5-10300H (4 physical cores, 8 logical p
 
 | Kernel | Median filtering time (ms) |
 |---:|---:|
-| 3 | 294.9910 |
-| 9 | 1691.6700 |
+| 3 | 295.0 |
+| 9 | 1691.7 |
 
 ## Scheduling comparison (4 requested threads)
 
 | Kernel | Threads | Schedule | Median (ms) | Speedup | Efficiency (%) |
 |---:|---:|---|---:|---:|---:|
-| 3 | 4 | static | 90.4499 | 3.261 | 81.53 |
-| 3 | 4 | dynamic (16 rows) | 84.7868 | 3.479 | 86.98 |
-| 3 | 4 | guided | 95.6484 | 3.084 | 77.10 |
-| 9 | 4 | static | 620.2600 | 2.727 | 68.18 |
-| 9 | 4 | dynamic (16 rows) | 644.3840 | 2.625 | 65.63 |
-| 9 | 4 | guided | 632.0370 | 2.677 | 66.91 |
+| 3 | 4 | static | 90.4 | 3.26 | 81.5 |
+| 3 | 4 | dynamic (16 rows) | 84.8 | 3.48 | 87.0 |
+| 3 | 4 | guided | 95.6 | 3.08 | 77.1 |
+| 9 | 4 | static | 620.3 | 2.73 | 68.2 |
+| 9 | 4 | dynamic (16 rows) | 644.4 | 2.62 | 65.6 |
+| 9 | 4 | guided | 632.0 | 2.68 | 66.9 |
 
 ## Scaling comparison (static scheduling)
 
 | Kernel | Threads | Schedule | Median (ms) | Speedup | Efficiency (%) |
 |---:|---:|---|---:|---:|---:|
-| 3 | 1 | static | 256.3450 | 1.151 | 115.08 |
-| 3 | 2 | static | 156.5450 | 1.884 | 94.22 |
-| 3 | 4 | static | 99.8577 | 2.954 | 73.85 |
-| 3 | 8 | static | 62.5475 | 4.716 | 58.95 |
-| 3 | 16 | static | 80.4623 | 3.666 | 22.91 |
-| 9 | 1 | static | 1648.0600 | 1.026 | 102.65 |
-| 9 | 2 | static | 935.7580 | 1.808 | 90.39 |
-| 9 | 4 | static | 615.2140 | 2.750 | 68.74 |
-| 9 | 8 | static | 418.6550 | 4.041 | 50.51 |
-| 9 | 16 | static | 501.6590 | 3.372 | 21.08 |
+| 3 | 1 | static | 256.3 | 1.15 | 115.1 |
+| 3 | 2 | static | 156.5 | 1.88 | 94.2 |
+| 3 | 4 | static | 99.9 | 2.95 | 73.8 |
+| 3 | 8 | static | 62.5 | 4.72 | 59.0 |
+| 3 | 16 | static | 80.5 | 3.67 | 22.9 |
+| 9 | 1 | static | 1648.1 | 1.03 | 102.7 |
+| 9 | 2 | static | 935.8 | 1.81 | 90.4 |
+| 9 | 4 | static | 615.2 | 2.75 | 68.7 |
+| 9 | 8 | static | 418.7 | 4.04 | 50.5 |
+| 9 | 16 | static | 501.7 | 3.37 | 21.1 |
 
-## Interpretation and integration notes
+## Results
 
-- Eight requested threads gave the lowest observed static-schedule median for both kernels: 62.5475 ms (4.716×) for k=3 and 418.655 ms (4.041×) for k=9. Sixteen threads were slower, consistent with oversubscription.
-- At four threads, dynamic had the lowest observed median for k=3; static had the lowest for k=9. These small differences do not establish a universal scheduling advantage.
-- Speedup = sequential median / OpenMP median for the same kernel; efficiency = 100 × speedup / requested threads. One-thread efficiency above 100% reflects measured baseline differences, not parallel acceleration.
-- Four-thread static scheduling and scaling batches are separate measurements; do not pool them.
-- These are OpenMP-specific experiments on Rawan’s laptop, not the final team-wide benchmark. Do not combine them with MPI or sequential measurements from another machine or another image. The final cross-version comparison should use the same machine, inputs and timing definitions.
-- All 90 raw measurements and 18 summary groups were checked for median, speedup and efficiency consistency.
+Eight requested threads gave the best static times: 62.5 ms (4.72x) for k = 3 and 418.7 ms (4.04x) for k = 9. The laptop has four physical cores and eight logical processors. Hyper-threads share core resources, and running 16 threads adds competition for those resources.
 
-Evidence: [raw measurements](../docs/M2_Rawan/runs.csv), [summary](../docs/M2_Rawan/summary.csv), [CPU](../docs/M2_Rawan/cpu.csv), [technical notes](../docs/omp_notes.md).
+Speedup is the sequential median divided by the OpenMP median. Efficiency is speedup divided by the requested thread count, multiplied by 100. The one-thread speedups above 1 come from differences between the two measured runs or builds, not from parallel work. The four-thread static results in the two tables are from separate batches.
+
+These are the original OpenMP experiments from 7 December, before the thread-setting cleanup. The CSV files retain their original precision.
+
+[Raw measurements](../docs/M2_Rawan/runs.csv) | [Summary](../docs/M2_Rawan/summary.csv) | [CPU](../docs/M2_Rawan/cpu.csv)

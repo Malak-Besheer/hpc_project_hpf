@@ -24,7 +24,7 @@ k is 3 if you leave it out. (`/openmp` is only there for the `omp_get_wtime` tim
 
 ### OpenMP
 
-The OpenMP version distributes image rows among threads using shared memory and the same filter as the sequential version. Each thread writes to independent output rows.
+Threads filter different rows of the same image. They read the shared input and write to separate output rows, so no locks are needed.
 
 ```cmd
 build\build_windows.cmd omp
@@ -32,15 +32,12 @@ build\hpf_omp.exe <input_image> <output_image> [k] [threads] [schedule]
 build\hpf_omp.exe images\synthetic\scene\scene_512x512.png build\output_omp.png 3 4 static
 ```
 
-Defaults: `k=3`, `threads=4`, `schedule=static`. Kernel sizes must be odd and at least 3; thread counts must be positive. Supported schedules are `static`, `dynamic` (16 rows per chunk) and `guided`.
+Defaults: k = 3, threads = 4, static schedule. k must be odd and at least 3, and threads must be positive. The other schedules are dynamic (16 rows per chunk) and guided.
 
-#### OpenMP correctness and performance tests (Windows)
-
-Build both executables before running the scripts:
+Build the sequential version too before running the tests:
 
 ```cmd
 build\build_windows.cmd seq
-build\build_windows.cmd omp
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1
 copy tmp_omp_check\correctness.csv tmp_omp_check\correctness_288.csv
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1 -AllImages -Ks "3,5,7,9" -Threads "1,2,4,8" -Schedules "static"
@@ -48,19 +45,7 @@ copy tmp_omp_check\correctness.csv tmp_omp_check\correctness_full.csv
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bench_omp.ps1
 ```
 
-The correctness script compares output PNG files byte-for-byte with sequential output. The benchmark script records five runs per configuration and calculates median filtering times, speedup and efficiency. Results are written to `tmp_omp_check/` and `tmp_omp_bench/`.
-
-| OpenMP test / measurement | Result |
-|---|---:|
-| Representative correctness tests | 288/288 |
-| Full dataset tests (59 images, static) | 944/944 |
-| Manual invalid-input checks | 7/7 |
-| Benchmark measurements | 90 |
-| Best tested thread count (static) | 8 |
-| Best observed speedup, k=3 | 4.72x |
-| Best observed speedup, k=9 | 4.04x |
-
-The performance experiments used a 4096x4096 synthetic scene on an Intel Core i5-10300H (4 cores, 8 logical processors). Timings exclude image loading and saving. See [OpenMP notes](docs/omp_notes.md) for the complete methodology, results and limitations.
+The original tests passed 288/288 and 944/944 byte comparisons. The benchmark uses the median of five filtering times per configuration. On the i5-10300H, eight requested threads gave the best static speedups: 4.72x for k = 3 and 4.04x for k = 9. See [OpenMP notes](docs/omp_notes.md) for the test setup and results.
 
 ### MPI
 

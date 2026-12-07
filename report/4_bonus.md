@@ -42,16 +42,16 @@ The picture shows the sequential output for k = 3, 5 and 9 on the same input, `s
 
 ## 4.4 Timing vs k
 
-`benchmark/lena_2048x2048.png`, MPI with 4 processes on one laptop. Every number is the median of 5 runs, in ms. comm is `total - compute`, roughly the time MPI spends moving data.
+`benchmark/lena_2048x2048.png`, OpenMP with 4 threads (static) and MPI with 4 processes on the same laptop. Every number is the median of 5 runs, in ms. comm is `total - compute`, roughly the time MPI spends moving data.
 
-| k | seq | omp (threads = ?) | mpi compute (p = 4) | mpi total (p = 4) | comm | comm share of mpi total |
+| k | seq | omp (threads = 4) | mpi compute (p = 4) | mpi total (p = 4) | comm | comm share of mpi total |
 |---|----:|----:|----:|----:|----:|----:|
-| 3 | 59.5 | TODO (M2) | 14.7 | 18.9 | 4.1 | 22% |
-| 5 | 130.7 | TODO (M2) | 40.0 | 42.9 | 3.0 | 7% |
-| 7 | 243.7 | TODO (M2) | 77.5 | 81.2 | 3.6 | 4% |
-| 9 | 370.6 | TODO (M2) | 106.3 | 109.5 | 3.2 | 3% |
+| 3 | 59.5 | 17.5 | 14.7 | 18.9 | 4.1 | 22% |
+| 5 | 130.7 | 49.3 | 40.0 | 42.9 | 3.0 | 7% |
+| 7 | 243.7 | 83.7 | 77.5 | 81.2 | 3.6 | 4% |
+| 9 | 370.6 | 115.9 | 106.3 | 109.5 | 3.2 | 3% |
 
-The OpenMP column is waiting for Rawan's OpenMP version.
+OpenMP is slightly faster than MPI total at k = 3, but MPI total is faster at k = 5, 7 and 9. OpenMP avoids message passing, but its threads still share memory bandwidth and the measured time includes thread startup and synchronization.
 
 The work per pixel grows with the number of kernel weights, k x k (9, 25, 49, 81), and the seq time grows about the same way. The data MPI moves hardly changes with k: Scatter and Gather move the same image, and the halo only grows from 1 to 4 rows. So communication stays around 3-4 ms while compute grows, and its share of the MPI time falls from 22% at k = 3 to 3% at k = 9. A bigger k means more arithmetic for every byte sent, which is the case where MPI pays off most.
 
