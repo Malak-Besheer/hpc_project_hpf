@@ -1,0 +1,42 @@
+digraph OpenMP_HPF {
+  graph [rankdir=TB, bgcolor="white", pad=0.22, nodesep=0.30, ranksep=0.32, fontname="Arial", labelloc=t, label="OpenMP High Pass Filter\nExecution flow (M2)", fontsize=20];
+  node [shape=box, style="rounded,filled", fillcolor="#F1F5F9", color="#52677E", fontname="Arial", fontsize=11, margin="0.16,0.10"];
+  edge [color="#52677E", fontname="Arial", fontsize=10, arrowsize=0.7];
+  start [shape=oval, label="Start", fillcolor="#DCFCE7"];
+  args [label="Read arguments and defaults\nk = 3, threads = 4, schedule = static"];
+  valid [shape=diamond, style=filled, label="Arguments and\nkernel valid?", fillcolor="#FFF4D6"];
+  kernel [label="Create HPF kernel\nLoad grayscale input image"];
+  loaded [shape=diamond, style=filled, label="Image loaded?", fillcolor="#FFF4D6"];
+  setup [label="Allocate output buffer\nDisable dynamic team adjustment\nSet requested thread count"];
+  timer [label="Start timer: omp_get_wtime()"];
+  schedule [shape=diamond, style=filled, label="Selected\nschedule?", fillcolor="#FFF4D6"];
+  static [label="static\nPreassigned row blocks", fillcolor="#DBEAFE"];
+  dynamic [label="dynamic, 16\nRequest 16-row chunks", fillcolor="#DBEAFE"];
+  guided [label="guided\nDecreasing chunk sizes", fillcolor="#DBEAFE"];
+  subgraph cluster_parallel {
+    label="Parallel region: fork and distribute rows"; color="#8CB1D9"; style=rounded; fontname="Arial"; fontsize=11;
+    fork [label="OpenMP parallel for\nDistribute y = 0 ... H - 1", fillcolor="#E0F2FE"];
+    t0 [label="Thread 0\nFilter assigned rows", fillcolor="#E0F2FE"];
+    t1 [label="Thread 1\nFilter assigned rows", fillcolor="#E0F2FE"];
+    tp [label="Other threads\nFilter assigned rows", fillcolor="#E0F2FE"];
+    join [label="Implicit synchronization / join\nAll output rows complete", fillcolor="#E0F2FE"];
+    fork -> {t0 t1 tp}; {rank=same; t0 t1 tp}; {t0 t1 tp} -> join;
+  }
+  stop [label="Stop timer; compute milliseconds"];
+  save [label="Save filtered image"];
+  saved [shape=diamond, style=filled, label="Save successful?", fillcolor="#FFF4D6"];
+  result [label="Print RESULT CSV line\nRelease output, kernel and input memory"];
+  end [shape=oval, label="End (return 0)", fillcolor="#DCFCE7"];
+  err [label="Report error or usage\nRelease allocated resources, if any", fillcolor="#FEE2E2"];
+  fail [shape=oval, label="End (return 1)", fillcolor="#FEE2E2"];
+  start -> args -> valid;
+  valid -> kernel [label="Yes"]; valid -> err [label="No"];
+  kernel -> loaded; loaded -> setup [label="Yes"]; loaded -> err [label="No"];
+  setup -> timer -> schedule;
+  schedule -> static; schedule -> dynamic; schedule -> guided;
+  {rank=same; static dynamic guided};
+  {static dynamic guided} -> fork;
+  join -> stop -> save -> saved;
+  saved -> result [label="Yes"]; saved -> err [label="No"];
+  result -> end; err -> fail;
+}

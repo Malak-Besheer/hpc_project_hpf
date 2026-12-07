@@ -77,3 +77,6 @@ hpf_mpi
 test_io
 test_hand
 tmp_*
+
+# Generated HPF output images
+/build/output_*.png

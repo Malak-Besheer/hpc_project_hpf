@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "hpf_seq", "hpf_seq.vcxproj", "{88194DF8-14DD-5F38-8464-B64ECD16AF6F}"
+EndProject
+Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "hpf_omp", "hpf_omp.vcxproj", "{0C50047C-89F3-5884-9829-71522E78EC7D}"
+EndProject
+Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "hpf_mpi", "hpf_mpi.vcxproj", "{3CBCE16E-F20F-53CE-8160-A5F7C3CDFA81}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{88194DF8-14DD-5F38-8464-B64ECD16AF6F}.Debug|x64.ActiveCfg = Debug|x64
+		{88194DF8-14DD-5F38-8464-B64ECD16AF6F}.Debug|x64.Build.0 = Debug|x64
+		{88194DF8-14DD-5F38-8464-B64ECD16AF6F}.Release|x64.ActiveCfg = Release|x64
+		{88194DF8-14DD-5F38-8464-B64ECD16AF6F}.Release|x64.Build.0 = Release|x64
+		{0C50047C-89F3-5884-9829-71522E78EC7D}.Debug|x64.ActiveCfg = Debug|x64
+		{0C50047C-89F3-5884-9829-71522E78EC7D}.Debug|x64.Build.0 = Debug|x64
+		{0C50047C-89F3-5884-9829-71522E78EC7D}.Release|x64.ActiveCfg = Release|x64
+		{0C50047C-89F3-5884-9829-71522E78EC7D}.Release|x64.Build.0 = Release|x64
+		{3CBCE16E-F20F-53CE-8160-A5F7C3CDFA81}.Debug|x64.ActiveCfg = Debug|x64
+		{3CBCE16E-F20F-53CE-8160-A5F7C3CDFA81}.Debug|x64.Build.0 = Debug|x64
+		{3CBCE16E-F20F-53CE-8160-A5F7C3CDFA81}.Release|x64.ActiveCfg = Release|x64
+		{3CBCE16E-F20F-53CE-8160-A5F7C3CDFA81}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+EndGlobal
