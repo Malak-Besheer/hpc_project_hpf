@@ -3,7 +3,8 @@ param(
     [string]$Threads = '1,2,4,8',
     [string]$Ks = '3,5,7,9',
     [string]$Schedules = 'static,dynamic,guided',
-    [switch]$AllImages
+    [switch]$AllImages,
+    [string]$Out = 'tmp_omp_check/correctness.csv'
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -12,6 +13,10 @@ $omp = '.\build\hpf_omp.exe'
 if (!(Test-Path $seq) -or !(Test-Path $omp)) { throw 'Compile both programs first.' }
 $dir = 'tmp_omp_check'
 New-Item -ItemType Directory -Force $dir | Out-Null
+$customOut = $PSBoundParameters.ContainsKey('Out')
+if ($customOut -and (Test-Path -LiteralPath $Out)) { throw "Output already exists: $Out" }
+$parent = Split-Path -Parent $Out
+if ($parent) { New-Item -ItemType Directory -Force $parent | Out-Null }
 $seqOut = Join-Path $dir 'seq.png'
 $ompOut = Join-Path $dir 'omp.png'
 $images = @(
@@ -48,7 +53,12 @@ foreach ($img in $images) {
         }
     }
 }
-$results | Export-Csv (Join-Path $dir 'correctness.csv') -NoTypeInformation
+if ($customOut) {
+    $results | Export-Csv -LiteralPath $Out -NoTypeInformation -NoClobber
+} else {
+    $results | Export-Csv -LiteralPath $Out -NoTypeInformation
+}
+Write-Host "Saved results: $Out"
 $passed = @($results | Where-Object Status -eq 'PASS').Count
 $failed = $results.Count - $passed
 Write-Host "TOTAL: $($results.Count) | PASS: $passed | FAIL: $failed"

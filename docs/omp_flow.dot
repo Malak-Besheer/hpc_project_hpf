@@ -15,7 +15,7 @@ digraph OpenMP_HPF {
   guided [label="guided\nDecreasing chunk sizes", fillcolor="#DBEAFE"];
   subgraph cluster_parallel {
     label="Parallel region: fork and distribute rows"; color="#8CB1D9"; style=rounded; fontname="Arial"; fontsize=11;
-    fork [label="OpenMP parallel for\nDistribute y = 0 ... H - 1", fillcolor="#E0F2FE"];
+    fork [label="OpenMP parallel for\nDistribute y = 0 ... H - 1\nRow 0 records actual team size", fillcolor="#E0F2FE"];
     t0 [label="Thread 0\nFilter assigned rows", fillcolor="#E0F2FE"];
     t1 [label="Thread 1\nFilter assigned rows", fillcolor="#E0F2FE"];
     tp [label="Other threads\nFilter assigned rows", fillcolor="#E0F2FE"];
@@ -25,7 +25,7 @@ digraph OpenMP_HPF {
   stop [label="Stop timer; compute milliseconds"];
   save [label="Save filtered image"];
   saved [shape=diamond, style=filled, label="Save successful?", fillcolor="#FFF4D6"];
-  result [label="Print RESULT CSV line\nRelease output, kernel and input memory"];
+  result [label="Print THREADS and RESULT lines\nRelease output, kernel and input memory"];
   end [shape=oval, label="End (return 0)", fillcolor="#DCFCE7"];
   err [label="Report error or usage\nRelease allocated resources, if any", fillcolor="#FEE2E2"];
   fail [shape=oval, label="End (return 1)", fillcolor="#FEE2E2"];

@@ -38,14 +38,14 @@ Build the sequential version too before running the tests:
 
 ```cmd
 build\build_windows.cmd seq
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1
-copy tmp_omp_check\correctness.csv tmp_omp_check\correctness_288.csv
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1 -AllImages -Ks "3,5,7,9" -Threads "1,2,4,8" -Schedules "static"
-copy tmp_omp_check\correctness.csv tmp_omp_check\correctness_full.csv
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1 -Out tmp_omp_check\correctness_288_new.csv
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_omp.ps1 -AllImages -Ks "3,5,7,9" -Threads "1,2,4,8" -Schedules "static" -Out tmp_omp_check\correctness_full_new.csv
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bench_omp.ps1
 ```
 
-The original tests passed 288/288 and 944/944 byte comparisons. The benchmark uses the median of five filtering times per configuration. On the i5-10300H, eight requested threads gave the best static speedups: 4.72x for k = 3 and 4.04x for k = 9. See [OpenMP notes](docs/omp_notes.md) for the test setup and results.
+The `THREADS,requested,actual` line shows the measured team size; `RESULT` keeps its original format. The benchmark records actual threads and stops if they differ from the request. Named `-Out` CSV files cannot overwrite existing files; omitting it keeps the old default.
+
+The original tests passed 288/288 and 944/944 byte comparisons. The benchmark uses the median of five filtering times per configuration. After adding team-size measurement, the 288 representative tests passed again. In the updated benchmark, all 80 OpenMP runs used the requested team size. On the i5-10300H, eight actual threads gave the best static speedups: 3.67x for k = 3 and 3.98x for k = 9. See [OpenMP notes](docs/omp_notes.md) for the test setup and results.
 
 ### MPI
 
@@ -85,7 +85,7 @@ Linux MPI compilation and portability to other machines remain unverified.
 
 ## What the programs print
 
-At the end, each program prints one CSV line:
+At the end, each program prints a RESULT CSV line (OpenMP also prints THREADS):
 
 ```
 RESULT,<version>,<W>,<H>,<k>,<p>,<compute_ms>,<total_ms>
