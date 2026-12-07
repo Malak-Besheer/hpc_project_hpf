@@ -26,10 +26,18 @@ function Measure-Setting($version, [int]$k, [int]$threads, $schedule, $experimen
         if ($result.Count -ne 1) { throw "Expected one RESULT line: $lines" }
         $p = $result[0].Split(',')
         if ($p.Count -ne 8 -or $p[1] -ne $version -or [int]$p[2] -ne 4096 -or [int]$p[3] -ne 4096 -or [int]$p[4] -ne $k -or [int]$p[5] -ne $threads) { throw "Unexpected RESULT: $result" }
+        $actual = 1
+        if ($version -eq 'omp') {
+            $team = @($lines | Where-Object { $_ -match '^THREADS,' })
+            if ($team.Count -ne 1 -or $team[0] -notmatch '^THREADS,([0-9]+),([0-9]+)$') { throw "Missing or invalid THREADS line: $lines" }
+            $requested = [int]$Matches[1]
+            $actual = [int]$Matches[2]
+            if ($requested -ne $threads -or $actual -ne $threads) { throw "Requested $threads threads, but actual team size was $actual. Benchmark stopped." }
+        }
         $ms = [double]::Parse($p[6], [Globalization.CultureInfo]::InvariantCulture)
         if ($ms -le 0 -or [double]::IsNaN($ms) -or [double]::IsInfinity($ms)) { throw "Invalid timing: $result" }
         $times += $ms
-        $raw.Add([pscustomobject]@{Experiment=$experiment;Version=$version;Width=4096;Height=4096;Kernel=$k;Threads=$threads;Schedule=$schedule;Run=$i;Compute_ms=$ms})
+        $raw.Add([pscustomobject]@{Experiment=$experiment;Version=$version;Width=4096;Height=4096;Kernel=$k;Threads=$threads;ActualThreads=$actual;Schedule=$schedule;Run=$i;Compute_ms=$ms})
         Write-Host "$experiment $version k=$k threads=$threads schedule=$schedule run=$i : $ms ms"
     }
     return ($times | Sort-Object)[2]

@@ -44,24 +44,31 @@ int main(int argc, char* argv[]) {
     unsigned char* out = new unsigned char[W * H];
 
     omp_set_num_threads(threads);
+    int actual_threads = 0;
 
     // Time filtering only, including the parallel region overhead.
     double t0 = omp_get_wtime();
     if (strcmp(schedule, "dynamic") == 0) {
         #pragma omp parallel for schedule(dynamic, 16)
         for (int y = 0; y < H; y++) {
+            // Only the iteration for row 0 records the team size.
+            if (y == 0) actual_threads = omp_get_num_threads();
             filter_rows(img, W, H, out + y * W, y, y + 1, k, K);
         }
     }
     else if (strcmp(schedule, "guided") == 0) {
         #pragma omp parallel for schedule(guided)
         for (int y = 0; y < H; y++) {
+            // Only the iteration for row 0 records the team size.
+            if (y == 0) actual_threads = omp_get_num_threads();
             filter_rows(img, W, H, out + y * W, y, y + 1, k, K);
         }
     }
     else {
         #pragma omp parallel for schedule(static)
         for (int y = 0; y < H; y++) {
+            // Only the iteration for row 0 records the team size.
+            if (y == 0) actual_threads = omp_get_num_threads();
             filter_rows(img, W, H, out + y * W, y, y + 1, k, K);
         }
     }
@@ -76,6 +83,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    cout << "THREADS," << threads << "," << actual_threads << endl;
     cout << "RESULT,omp," << W << "," << H << "," << k << ","
          << threads << "," << ms << "," << ms << endl;
 
