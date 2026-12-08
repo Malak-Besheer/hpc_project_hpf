@@ -102,9 +102,12 @@ int main(int argc, char* argv[]) {
     int rows = (H + p - 1) / p;     // rows per rank
     int Hpad = rows * p;            // e.g. H = 10, p = 3 -> rows = 4, Hpad = 12
 
-    if (rows < r) {
+    // A halo comes only from the next rank, so each rank needs at least r rows.
+    // With one process there is no neighbour: border replication covers any size.
+    if (p > 1 && rows < r) {
         if (rank == 0) {
-            cout << "ERROR: Too many processes for this image/kernel (rows per process < k/2)" << endl;
+            cout << "ERROR: Too many processes for this image/kernel (rows per process < k/2). "
+                 << "Use at most " << (H / r > 1 ? H / r : 1) << " processes for H=" << H << ", k=" << k << endl;
             free_image(img);
         }
         MPI_Finalize();
