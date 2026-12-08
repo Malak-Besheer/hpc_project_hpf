@@ -121,7 +121,7 @@ All 1024x1024 gray. Each one checks something specific:
 ### images/synthetic/edge_cases/
 - tiny_5x5.png: the hand example.
 - wide_100x7.png, tall_7x100.png: very few rows, for the "too many processes" guard (e.g. `mpiexec -n 8`).
-- scene_512x512_RGBA.png: 4 channels with an alpha ramp; stb has to convert it to gray.
+- scene_512x512_RGBA.png: 4 channels with an alpha ramp; our load_gray converts it to gray by hand (alpha ignored).
 
 ### Input validation and formats
 - OpenMP: missing file, even kernel, kernel smaller than 3, zero/negative threads, unknown schedule and missing arguments were manually checked; all produced the expected messages. Exit codes were not separately recorded.
