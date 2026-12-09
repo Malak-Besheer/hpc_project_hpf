@@ -22,6 +22,8 @@ hpf_seq.exe images\synthetic\scene\scene_512x512.png output.png 3
 
 k is 3 if you leave it out. (`/openmp` is only there for the `omp_get_wtime` timer.)
 
+Hand check of the filter on a 5x5 image: build and run `seq\test_hand.cpp` (same `cl` options, no stb needed). Results and the hand calculation are in `docs/`.
+
 ### OpenMP
 
 Threads filter different rows of the same image. They read the shared input and write to separate output rows, so no locks are needed.
@@ -119,11 +121,12 @@ All 1024x1024 gray. Each one checks something specific:
 - step_edge: one vertical edge in the middle, every row the same. Good for the edge itself, but it can't catch a wrong halo row (every row is identical). stripes_h_8 can.
 
 ### images/synthetic/edge_cases/
-- tiny_5x5.png: the hand example.
+- tiny_5x5.png: a tiny 5x5 test image (smaller than most kernels need rows for).
 - wide_100x7.png, tall_7x100.png: very few rows, for the "too many processes" guard (e.g. `mpiexec -n 8`).
 - scene_512x512_RGBA.png: 4 channels with an alpha ramp; our load_gray converts it to gray by hand (alpha ignored).
 
 ### Input validation and formats
 - OpenMP: missing file, even kernel, kernel smaller than 3, zero/negative threads, unknown schedule and missing arguments were manually checked; all produced the expected messages. Exit codes were not separately recorded.
-- Sequential and MPI invalid-input coverage should be documented by their respective owners.
+- Sequential: missing file, even kernel (k = 4) and kernel smaller than 3 (k = 1) were manually checked on the final build; each prints an error message.
+- MPI invalid-input coverage should be documented by their respective owners.
 - Formats: .png, .jpg and .bmp all appear above.

@@ -80,3 +80,5 @@ tmp_*
 
 # Generated HPF output images
 /build/output_*.png
+
+report/figs/*_out_k3.png
