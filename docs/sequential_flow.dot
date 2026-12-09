@@ -1,0 +1,27 @@
+digraph G {
+  rankdir=TB; nodesep=0.5; ranksep=0.35;
+  node [fontname="Helvetica", fontsize=13, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", margin="0.18,0.10"];
+  edge [fontname="Helvetica", fontsize=12, color="#444444"];
+  start [label="Start", shape=oval, fillcolor="#dff0d8", color="#5a8f4a"];
+  args  [label="Read input, output and k (default 3)"];
+  kok   [label="k odd and at least 3?", shape=diamond, fillcolor="#fff4d6", color="#b8902c", margin="0.05,0.05"];
+  err   [label="Print error and exit", shape=oval, fillcolor="#f8d7da", color="#b04a52"];
+  mk    [label="make_kernel(k)"];
+  ld    [label="load_gray(input)"];
+  lok   [label="Image loaded?", shape=diamond, fillcolor="#fff4d6", color="#b8902c", margin="0.05,0.05"];
+  alloc [label="Allocate output array"];
+  t0    [label="Start timer (omp_get_wtime)"];
+  filt  [label="filter_rows for all rows"];
+  t1    [label="Stop timer"];
+  sv    [label="save_gray(output)"];
+  pr    [label="Print RESULT line"];
+  end   [label="End", shape=oval, fillcolor="#dff0d8", color="#5a8f4a"];
+  start -> args -> kok;
+  kok -> err [label=" no"];
+  kok -> mk  [label=" yes"];
+  mk -> ld -> lok;
+  lok -> err [label=" no"];
+  lok -> alloc [label=" yes"];
+  alloc -> t0 -> filt -> t1 -> sv -> pr -> end;
+  {rank=same; kok; err}
+}
