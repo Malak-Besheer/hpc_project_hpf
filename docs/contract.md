@@ -10,7 +10,7 @@ The contract is Section 7 of HPF\_Team\_Plan.pdf, unchanged, except:
 
 \- For odd k >= 5 (the bonus): all -1, centre = k\*k - 1.
 
-\- load\_gray (common/image\_io.h) converts every image to gray by hand: gray = (77\*R + 150\*G + 29\*B) >> 8, alpha ignored. stb only decodes the file. (This replaces decision D3, "stb converts to gray".)
+\- load\_gray (common/image\_io.h) converts every image to gray by hand: gray = (77\*R + 150\*G + 29\*B) >> 8, alpha ignored. stb only decodes the file. 
 
 \- Free every image with free\_image(), never stbi\_image\_free(). The memory comes from new\[].
 
