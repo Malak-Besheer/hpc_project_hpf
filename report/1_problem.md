@@ -1,6 +1,6 @@
-# 1. Problem and sequential version
+# 1. Problem and sequential version (M1, Malak)
 
-Author: Malak (M1). This section covers the problem, the kernel, our design decisions, a hand-worked check, input/output screenshots (requirement b), and the shared code with the sequential program.
+This section covers the problem, the kernel, our design decisions, a hand-worked check, input/output screenshots, and the shared code with the sequential program.
 
 ## 1.1 The problem
 
