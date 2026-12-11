@@ -8,6 +8,16 @@ The filter runs on grayscale images. It brings out edges and fine detail, the pl
 - OpenMP: threads sharing one copy of the image.
 - MPI: separate processes, each with its own memory, exchanging data by messages.
 
+## Team
+
+| Role | Name | Student ID |
+|------|------|-----------|
+| M1 Lead / Core / Sequential | Malak Besheer | 23P0336 |
+| M2 OpenMP + Build | Rawan Hany | 23P0393 |
+| M3 MPI distribution | Islam El Sheikh | 23P0434 |
+| M4 MPI halo + Bonus | Lina Tamer | 23P0234 |
+| M5 Tests / Benchmarks / Report | Youssef Mounir | 23P0194 |
+
 ## Building and running
 
 Windows: Visual Studio with the C++ build tools (x64). Open the "x64 Native Tools Command Prompt" for your installed version and `cd` to the repo root. The shared Visual Studio solution was verified with Visual Studio 2026 (v145).
@@ -17,12 +27,20 @@ Windows: Visual Studio with the C++ build tools (x64). Open the "x64 Native Tool
 ```
 cl /EHsc /O2 /openmp /I common /I third_party seq\hpf_seq.cpp /Fe:hpf_seq.exe
 hpf_seq.exe <input_image> <output_image> [k]
-hpf_seq.exe images\synthetic\scene\scene_512x512.png output.png 3
+hpf_seq.exe images\synthetic\scene\scene_512x512.png tmp_output.png 3
 ```
 
 k is 3 if you leave it out. (`/openmp` is only there for the `omp_get_wtime` timer.)
 
-Hand check of the filter on a 5x5 image: build and run `seq\test_hand.cpp` (same `cl` options, no stb needed). Results and the hand calculation are in `docs/`.
+
+Hand check of the filter on a 5x5 image:
+
+```
+cl /EHsc /O2 /I common seq\test_hand.cpp /Fe:test_hand.exe
+test_hand.exe
+```
+
+It prints the filtered 5x5 values. The hand calculation is in `docs/HPF_manual_verification.jpeg` and the program output in `docs/HPF_actual_output.jpg`.
 
 ### OpenMP
 

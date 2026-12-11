@@ -16,8 +16,7 @@ inp, out, dest = sys.argv[1], sys.argv[2], sys.argv[3]
 x, y, size = map(int, sys.argv[4:7])
 label = sys.argv[7] if len(sys.argv) > 7 else "k=3"
 
-# Load both as grayscale. convert("L") turns a colour image into gray,
-# the same idea as stbi_load(..., 1) in the C++ code.
+# Load both as grayscale. convert("L") turns a colour image into gray, The filter itself uses load_gray in C++.
 original = Image.open(inp).convert("L")
 filtered = Image.open(out).convert("L")
 
