@@ -99,9 +99,39 @@ make -C build omp
 make -C build mpi
 # Or build all three:
 make -C build all
+# Build the three programs and run the C++ correctness suite:
+make -C build test
 ```
 
-Linux MPI compilation and portability to other machines remain unverified.
+The Linux/OpenMPI build and test matrix were run under WSL2 Ubuntu. Portability
+to other MPI implementations and Linux hosts remains unverified.
+
+The C++ test suite checks the filter against an independent reference, then
+executes all three programs on generated grayscale, RGB and RGBA images with
+odd/non-square dimensions and k = 3, 5 and 9. It checks OpenMP thread counts
+and schedules, MPI rank counts and halos, and rejects invalid kernels and an
+MPI block that is too short for the halo. On WSL Ubuntu, install the compiler
+toolchain if needed with `sudo apt install build-essential openmpi-bin
+libopenmpi-dev python3`, then run `make -C build test` from the repository
+root. The MPI test uses `timeout`, included in the standard Ubuntu coreutils.
+
+The complete M5 benchmark matrix uses the five square input sizes in
+`benchmark/`, k = 3, 5, 9, 1/2/4/8/16 OpenMP threads and MPI processes, and five
+runs per setting. Run it from WSL after building with:
+
+```bash
+make -C build all
+bash scripts/bench_m5.sh
+```
+
+It records every run in `benchmark/m5_wsl_raw.csv` and per-setting medians,
+compute and end-to-end speedups, and efficiencies in
+`benchmark/m5_wsl_summary.csv`. It refuses to overwrite existing output files;
+pass two alternate CSV paths to save another run:
+
+```bash
+bash scripts/bench_m5.sh benchmark/m5_wsl_rerun_raw.csv benchmark/m5_wsl_rerun_summary.csv
+```
 
 ## What the programs print
 
