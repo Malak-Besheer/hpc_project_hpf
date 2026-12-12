@@ -59,7 +59,7 @@ MAX_FIGURE_7_HEIGHT_IN = 8.0
 MAX_FIGURE_8_HEIGHT_IN = 7.1
 INITIAL_INDEX_PAGE_COUNT = 3
 COVER_TITLE_SIZE = 24
-COVER_SUBTITLE_SIZE = 18
+COVER_SUBTITLE_SIZE = 20
 COVER_BODY_SIZE = 16
 COVER_LOGO_WIDTH_MM = 54
 
@@ -76,11 +76,11 @@ FIGURE_INDEX_TITLES = {
 }
 
 COVER_NAMES = (
-    "Name: Islam Elsaid Abdelrahman  ID: 23P0434",
-    "Name: Youssef Mounir Shawky  ID: 23P0194",
-    "Name: Malak Ahmad Besheer  ID: 23P0336",
-    "Name: Lina Tamer Yousri  ID: 23P0234",
-    "Name: Rawan Hany Shaker  ID: 23P0393",
+    "Islam Elsaid Abdelrahman  23P0434",
+    "Youssef Mounir Shawky  23P0194",
+    "Malak Ahmad Besheer  23P0336",
+    "Lina Tamer Yousri  23P0234",
+    "Rawan Hany Shaker  23P0393",
 )
 COVER_INSTRUCTORS = (
     "Dr. Mahmoud Moustafa",
@@ -329,9 +329,11 @@ def report_html_document(page_map: dict[str, int] | None = None, include_indexes
 html, body {{ margin: 0; padding: 0; color: #{TEXT}; font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.15; }}
 .cover {{ height: 271.6mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 12.7mm; border: 1.5pt solid #{NAVY}; page-break-after: always; }}
 .cover h1 {{ color: #{NAVY}; font-size: 24pt; margin: 0 0 12pt; }}
-.cover .course {{ font-size: 18pt; margin: 0 0 22pt; }}
+.cover .course {{ font-size: {COVER_SUBTITLE_SIZE}pt; margin: 0 0 4pt; }}
+.cover .project {{ color: #{NAVY}; font-size: {COVER_SUBTITLE_SIZE}pt; margin: 0 0 4pt; }}
 .cover img {{ width: {COVER_LOGO_WIDTH_MM}mm; height: auto; margin: 0 auto 24pt; }}
 .cover .names {{ margin: 0 0 26pt; }}
+.cover .team {{ font-size: 16pt; font-weight: bold; margin: 18pt 0 4pt; }}
 .cover p {{ font-size: 16pt; margin: 2pt 0; }}
 .cover .submitted {{ font-weight: bold; margin-bottom: 5pt; }}
 main {{ margin: 0; padding: 0; }}
@@ -374,9 +376,11 @@ a {{ color: #{NAVY}; }}
 </head>
 <body>
 <section class="cover">
-  <h1>Project Report</h1>
   <p class="course"><strong>CSE421</strong> - High Performance Computing</p>
+  <p class="project">High Pass Filter</p>
+  <h1>Project Report</h1>
   <img src="{cover_logo_uri()}" alt="Faculty logo">
+  <p class="team">Team 14</p>
   <div class="names">{names}</div>
   <p class="submitted">Submitted to:</p>
   {instructors}
@@ -735,16 +739,21 @@ def add_cover(document) -> None:
     set_section_vertical_alignment(section, "center")
     set_section_page_border(section, NAVY)
 
+    course = document.add_paragraph()
+    course.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_paragraph_format(course, after=4)
+    set_run_font(course.add_run("CSE421"), size=COVER_SUBTITLE_SIZE, bold=True)
+    set_run_font(course.add_run(" - High Performance Computing"), size=COVER_SUBTITLE_SIZE)
+
+    project = document.add_paragraph()
+    project.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_paragraph_format(project, after=4)
+    set_run_font(project.add_run("High Pass Filter"), size=COVER_SUBTITLE_SIZE, color=NAVY)
+
     title = document.add_paragraph()
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     set_paragraph_format(title, after=8)
     set_run_font(title.add_run("Project Report"), size=COVER_TITLE_SIZE, bold=True, color=NAVY)
-
-    course = document.add_paragraph()
-    course.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_paragraph_format(course, after=18)
-    set_run_font(course.add_run("CSE421"), size=COVER_SUBTITLE_SIZE, bold=True)
-    set_run_font(course.add_run(" - High Performance Computing"), size=COVER_SUBTITLE_SIZE)
 
     image = Image.from_file(str(LOGO_PATH))
     requested_logo_width = COVER_LOGO_WIDTH_MM / 25.4
@@ -753,6 +762,11 @@ def add_cover(document) -> None:
     logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
     set_paragraph_format(logo, after=18)
     logo.add_run().add_picture(str(LOGO_PATH), width=Inches(logo_width))
+
+    team = document.add_paragraph()
+    team.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_paragraph_format(team, before=18, after=4)
+    set_run_font(team.add_run("Team 14"), size=COVER_BODY_SIZE, bold=True, color=NAVY)
 
     for name in COVER_NAMES:
         paragraph = document.add_paragraph()
