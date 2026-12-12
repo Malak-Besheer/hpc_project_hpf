@@ -178,3 +178,21 @@ All 1024x1024 gray. Each one checks something specific:
 - Sequential: missing file, even kernel (k = 4) and kernel smaller than 3 (k = 1) were manually checked on the final build; each prints an error message.
 - MPI invalid-input coverage should be documented by their respective owners.
 - Formats: .png, .jpg and .bmp all appear above.
+
+## Final report
+
+The final Word report and PDF are generated from the ordered Markdown
+contributions in `report/`. The supplied cover is recreated with editable,
+centered text, a cover-only frame, and a larger logo; only the logo remains an
+image. The report exporter renders the pages first, then adds a table of
+contents and page-numbered lists of figures and tables. Install the Python
+packages and run this Windows
+command from the repository root:
+
+```powershell
+python -m pip install python-docx Markdown
+python scripts\export_final_report_pdf.py --overwrite
+```
+
+The export uses Microsoft Edge and Poppler's `pdftotext`. Both files are
+written to `report\Final Report\`.
