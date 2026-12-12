@@ -1,4 +1,4 @@
-# 2. OpenMP version (M2, Rawan)
+# 2. OpenMP implementation and performance
 
 ## 2.1 How the image is divided
 
@@ -18,13 +18,17 @@ There is no need for `critical` or `atomic` because threads never write to the s
 
 ## 2.2 Program flow
 
-![OpenMP program flowchart](../docs/omp_flow.png)
+![Figure 7: OpenMP program flowchart](../docs/omp_flow.png)
+
+*Figure 7. OpenMP row-parallel program flowchart.*
 
 ## 2.3 Scheduling and timing
 
 Static assigns row blocks in advance. Dynamic assigns chunks of 16 rows when threads are ready for more work. Guided starts with larger chunks and reduces their size. We time the parallel loop using `omp_get_wtime()`, including thread startup and synchronization but not loading or saving the image.
 
 The updated tests used a 4096 x 4096 image, four actual threads, an Intel i5-10300H (4 cores, 8 logical processors), and MSVC with `/O2`. Each time is the median of five runs.
+
+*Table 4. OpenMP schedule timings on the 4096x4096 input.*
 
 | Schedule | k = 3 (ms) | k = 9 (ms) |
 |---|---:|---:|
@@ -36,4 +40,4 @@ Guided was fastest for k = 3, while static was fastest for k = 9. Each row has t
 
 ## 2.4 Correctness
 
-The original 288 representative tests and 944 full-dataset tests passed. After adding team-size measurement, all 288 representative tests passed again. We tested kernels 3, 5, 7 and 9, including small and non-square images. The representative tests covered all three schedules; the full dataset used static. OpenMP gave exactly the same bytes as the sequential program. The filter itself is checked by Malak's hand example.
+The original 288 representative tests and 944 full-dataset tests passed. After adding team-size measurement, all 288 representative tests passed again. We tested kernels 3, 5, 7 and 9, including small and non-square images. The representative tests covered all three schedules; the full dataset used static. OpenMP gave exactly the same bytes as the sequential program. The shared filter is also checked with the hand-worked example in Section 1.

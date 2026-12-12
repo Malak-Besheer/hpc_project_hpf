@@ -1,4 +1,4 @@
-# 1. Problem and sequential version (M1, Malak)
+# 1. Problem and sequential implementation
 
 This section covers the problem, the kernel, our design decisions, a hand-worked check, input/output screenshots, and the shared code with the sequential program.
 
@@ -30,7 +30,7 @@ The weights add up to 0. So a flat area gives a sum of 0. Example: if all five p
 
 The kernel is symmetric, so we do not need to flip it.
 
-**Bonus (any kernel size).** For odd k >= 5, every weight is -1 and the centre is `k*k - 1`. For k = 5 the centre is 24. These weights also add up to 0. For k = 3 we use the spec kernel above. The program rejects an even k and any k below 3. [Section 4](4_bonus.md) explains the bonus in detail.
+**Bonus (any kernel size).** For odd k >= 5, every weight is -1 and the centre is `k*k - 1`. For k = 5 the centre is 24. These weights also add up to 0. For k = 3 we use the spec kernel above. The program rejects an even k and any k below 3. Section 4 explains the bonus in detail.
 
 ## 1.3 Design decisions
 
@@ -62,6 +62,8 @@ We tested the code on a small 5x5 image. The corner pixel is 60, the centre pixe
 10 10 10 10 10
 ```
 
+*Table 1. Hand-worked pixel calculations for the 3x3 filter.*
+
 | Pixel | Up, down, left, right | Raw sum | 128 + sum | Output |
 |---|---|---|---|---|
 | (1,1) flat | 10, 10, 10, 10 | `4*10 - 40 = 0` | 128 | 128 |
@@ -71,15 +73,15 @@ We tested the code on a small 5x5 image. The corner pixel is 60, the centre pixe
 
 At the corner (0,0) there is no pixel above or to the left. Border replication gives them the value 60, the pixel's own value.
 
-Figure 1 shows the hand calculation for the first three pixels. Figure 2 shows the program output for the same image. The program prints 228 at (0,0), 128 at (1,1), 88 at (1,2) and 255 at (2,2). These match the hand results.
+The numbers can also be checked directly: the flat pixel has raw sum 0 and
+stays at 128; the edge pixel has raw sum -40 and becomes 88; the corner pixel
+uses replicated neighbours and becomes 228; and the bright centre reaches
+288 before clamping to 255. The program output in Figure 1 prints these same
+values. This text check replaces the handwritten calculation image.
 
-![Figure 1: Hand calculation for three pixels of the 5x5 image](../docs/HPF_manual_verification.jpeg)
+![Figure 1: Program output for the 5x5 image](../docs/HPF_actual_output.jpg)
 
-*Figure 1: Hand calculation for three pixels of the 5x5 image.*
-
-![Figure 2: Program output for the 5x5 image (test_hand.exe)](../docs/HPF_actual_output.jpg)
-
-*Figure 2: Program output for the 5x5 image (`test_hand.exe`).*
+*Figure 1. Program output for the 5x5 filter test.*
 
 The same test also calls `filter_rows` once for all rows and then once per row. Both give identical output. The OpenMP version calls the function once per row, so this shows that call style is safe.
 
@@ -97,25 +99,27 @@ What the outputs show:
 - In the full-size castle view the lines are faint. Most pixels are close to 128, and the picture is shrunk to fit the page. The zoomed crop shows the edges clearly.
 - The step edge is one vertical edge in the middle. The output is gray everywhere except two pixel columns at the edge: a black one on the dark side and a white one on the bright side. The jump in brightness is large, so both results are clamped to 0 and 255. At full size this line is barely visible.
 
-![Figure 3: castle photo, input and output](figs/fig1_castle.png)
+![Figure 2: castle photo, input and output](figs/fig1_castle.png)
 
-*Figure 3: Aschaffenburg castle photo, 4351x2764. Top: grayscale input (left) and output (right). Bottom: 2x zoomed crop of the same 200x200 region at x = 2250, y = 900.*
+*Figure 2. Aschaffenburg castle photo, 4351x2764. Top: grayscale input (left) and output (right). Bottom: 2x zoomed crop of the same 200x200 region at x = 2250, y = 900.*
 
-![Figure 4: kodim23, input and output](figs/fig2_kodak.png)
+![Figure 3: kodim23, input and output](figs/fig2_kodak.png)
 
-*Figure 4: kodim23 (two parrots), 768x512. Top: grayscale input (left) and output (right). Bottom: 3x zoomed crop of the same 150x150 region at x = 430, y = 130.*
+*Figure 3. kodim23 (two parrots), 768x512. Top: grayscale input (left) and output (right). Bottom: 3x zoomed crop of the same 150x150 region at x = 430, y = 130.*
 
-![Figure 5: synthetic step edge, input and output](figs/fig3_step.png)
+![Figure 4: synthetic step edge, input and output](figs/fig3_step.png)
 
-*Figure 5: synthetic step edge, 1024x1024. Top: grayscale input (left) and output (right). Bottom: 12x zoomed crop of the same 40x40 region at x = 492, y = 492. One vertical edge gives one black and one white pixel column on a gray background.*
+*Figure 4. Synthetic step edge, 1024x1024. Top: grayscale input (left) and output (right). Bottom: 12x zoomed crop of the same 40x40 region at x = 492, y = 492. One vertical edge gives one black and one white pixel column on a gray background.*
 
-![Figure 6: lena, input and output](figs/fig4_lena.png)
+![Figure 5: lena, input and output](figs/fig4_lena.png)
 
-*Figure 6: lena 512x512. Top: grayscale input (left) and output (right). Bottom: 3x zoomed crop of the same 150x150 region at x = 220, y = 220.*
+*Figure 5. lena 512x512. Top: grayscale input (left) and output (right). Bottom: 3x zoomed crop of the same 150x150 region at x = 220, y = 220.*
 
 ## 1.6 Shared code and the sequential program
 
 All three programs include the same two header files. Only the way the work is split differs.
+
+*Table 2. Shared image and filter helper files.*
 
 | File | Contents |
 |---|---|
@@ -144,6 +148,8 @@ void filter_rows(const unsigned char* src, int W, int srcRows,
 
 Every version uses this one function, so the filter maths exists only once. The versions differ in the call:
 
+*Table 3. How each version calls the shared row filter.*
+
 | Version | Call | Meaning |
 |---|---|---|
 | Sequential | `filter_rows(img, W, H, out, 0, H, k, K)` | all rows in one call |
@@ -162,9 +168,9 @@ Every version uses this one function, so the filter maths exists only once. The 
 8. Save the output with `save_gray`.
 9. Print the result line.
 
-![Figure 7: Flow chart of the sequential program](../docs/sequential_flow.png)
+![Figure 6: Flow chart of the sequential program](../docs/sequential_flow.png)
 
-*Figure 7: Flow chart of the sequential program.*
+*Figure 6. Sequential program flowchart.*
 
 Only the call to `filter_rows` is timed. Loading and saving the file are not included, because they are the same serial work in every version. The program prints one line:
 

@@ -1,15 +1,19 @@
-# OpenMP timing contribution (M2 — Rawan)
+## 2.5 Additional OpenMP timings on a separate Windows system
 
-Updated benchmark with actual team-size measurement, on Intel Core i5-10300H (4 physical cores, 8 logical processors), Windows x64, MSVC, /O2 /openmp. Input: `images/synthetic/scene/scene_4096x4096.png` (4096 × 4096). Each configuration uses the median of five runs; image I/O is excluded. All 80 OpenMP runs had matching requested and actual thread counts.
+These supplementary measurements used an Intel Core i5-10300H (4 physical cores, 8 logical processors), Windows x64, MSVC, `/O2 /openmp`, and a 4096 × 4096 input. Each configuration uses the median of five runs; image I/O is excluded. All 80 runs had matching requested and actual thread counts. Because this is a different machine and operating system from the WSL2 benchmark in Section 5, use these numbers to compare OpenMP configurations only; do not compare their absolute times with the WSL2 results.
 
-## Sequential baseline
+### 2.5.1 Sequential baseline
+
+*Table 5. Sequential baseline for the supplementary Windows benchmark.*
 
 | Kernel | Median filtering time (ms) |
 |---:|---:|
 | 3 | 231.1 |
 | 9 | 1613.0 |
 
-## Scheduling comparison (4 actual threads)
+### 2.5.2 Scheduling comparison (4 actual threads)
+
+*Table 6. OpenMP schedule comparison with four threads.*
 
 | Kernel | Threads | Schedule | Median (ms) | Speedup | Efficiency (%) |
 |---:|---:|---|---:|---:|---:|
@@ -20,7 +24,9 @@ Updated benchmark with actual team-size measurement, on Intel Core i5-10300H (4 
 | 9 | 4 | dynamic (16 rows) | 523.6 | 3.08 | 77.0 |
 | 9 | 4 | guided | 551.9 | 2.92 | 73.1 |
 
-## Scaling comparison (static scheduling)
+### 2.5.3 Scaling comparison (static scheduling)
+
+*Table 7. OpenMP scaling with static scheduling.*
 
 | Kernel | Threads | Schedule | Median (ms) | Speedup | Efficiency (%) |
 |---:|---:|---|---:|---:|---:|
@@ -35,10 +41,11 @@ Updated benchmark with actual team-size measurement, on Intel Core i5-10300H (4 
 | 9 | 8 | static | 404.8 | 3.98 | 49.8 |
 | 9 | 16 | static | 465.3 | 3.47 | 21.7 |
 
-## Results
+### 2.5.4 Results
 
 Eight threads gave the best static times for both kernels: 63.0 ms (3.67x) for k = 3 and 404.8 ms (3.98x) for k = 9. The laptop has four physical cores and eight logical processors. At 16 threads, more software threads compete for those resources and the median time increases. With one thread the speedup is close to 1; small timing differences do not mean parallel acceleration. The two four-thread static batches are separate measurements. Guided was fastest for k = 3 and static for k = 9. Static stays the default because rows have similar workloads.
 
 Speedup is the sequential median divided by the OpenMP median. Efficiency is speedup divided by actual thread count, multiplied by 100.
 
-[Updated raw measurements](../docs/M2_Rawan/runs_enhanced.csv) | [Updated summary](../docs/M2_Rawan/summary_enhanced.csv) | [Original raw measurements](../docs/M2_Rawan/runs.csv) | [Original summary](../docs/M2_Rawan/summary.csv) | [CPU](../docs/M2_Rawan/cpu.csv)
+The underlying raw and summary CSV files are retained with the project's
+supplementary OpenMP benchmark data.
