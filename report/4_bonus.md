@@ -48,9 +48,9 @@ This supplementary benchmark used `benchmark/lena_2048x2048.png`, OpenMP with 4 
 
 | k | seq | omp (threads = 4) | mpi compute (p = 4) | mpi total (p = 4) | comm | comm share of mpi total |
 |---|----:|----:|----:|----:|----:|----:|
-| 3 | 59.5 | 17.5 | 14.7 | 18.9 | 4.1 | 22% |
-| 5 | 130.7 | 49.3 | 40.0 | 42.9 | 3.0 | 7% |
-| 7 | 243.7 | 83.7 | 77.5 | 81.2 | 3.6 | 4% |
+| 3 | 59.5 | 17.5 | 14.7 | 18.9 | 4.2 | 22% |
+| 5 | 130.7 | 49.3 | 40.0 | 42.9 | 2.9 | 7% |
+| 7 | 243.7 | 83.7 | 77.5 | 81.2 | 3.7 | 5% |
 | 9 | 370.6 | 115.9 | 106.3 | 109.5 | 3.2 | 3% |
 
 OpenMP is slightly faster than MPI total at k = 3, but MPI total is faster at k = 5, 7 and 9. OpenMP avoids message passing, but its threads still share memory bandwidth and the measured time includes thread startup and synchronization.
