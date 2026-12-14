@@ -76,7 +76,7 @@ FIGURE_INDEX_TITLES = {
 }
 
 COVER_NAMES = (
-    "Islam Elsaid Abdelrahman  23P0434",
+    "Islam El Said El Sheikh  23P0434",
     "Youssef Mounir Shawky  23P0194",
     "Malak Ahmad Besheer  23P0336",
     "Lina Tamer Yousri  23P0234",
