@@ -235,7 +235,110 @@ here. The kernel is embarrassingly parallel across output pixels after the
 input rows are available, so both parallel versions produce byte-identical
 images to the sequential reference.
 
-## 5.5 Conclusion
+## 5.5 Additional inputs and edge cases
+
+The earlier sections use a few large benchmark images. This section shows that
+the same three programs run on many different inputs and on awkward ones. The
+demo program (`demo/demo.cpp`) ran every PNG and JPG in `images/real` and
+`images/synthetic` (58 images: 24 Kodak photos, 6 other real photos and 28
+synthetic images) at k = 3, 5 and 9. For each image it ran the sequential,
+OpenMP (4 threads) and MPI (4 processes) programs and compared the three output
+files byte by byte.
+
+### 5.5.1 Multiple inputs
+
+Figures 10 and 11 show six of these inputs. Each row is one image: the grayscale
+input, then the output for k = 3, 5 and 9. In every output, flat regions are mid-grey
+(128) because the filter adds 128 to the kernel sum, and only changes in
+brightness move away from grey. With k = 3 the edges are thin and faint, so the
+output is mostly grey with fine outlines. Larger kernels subtract more of the
+surrounding area, so edges become stronger and fine texture and noise appear.
+
+![Figure 10: Real inputs filtered with k = 3, 5 and 9](figs/fig10_more_inputs.png)
+
+*Figure 10. Three real or realistic inputs, each filtered with k = 3, 5 and 9. The first column is the grayscale input.*
+
+![Figure 11: Synthetic inputs filtered with k = 3, 5 and 9](figs/fig11_more_inputs_synthetic.png)
+
+*Figure 11. Three synthetic inputs, each filtered with k = 3, 5 and 9. The first column is the grayscale input.*
+
+| Image | k | Seq (ms) | OpenMP (ms) | Speedup | MPI (ms) | Speedup | Same |
+|---|---:|---:|---:|---:|---:|---:|---|
+| kodim01 | 3 | 5.50 | 2.41 | 2.28x | 1.45 | 3.81x | yes |
+| kodim01 | 5 | 12.8 | 4.06 | 3.16x | 3.26 | 3.94x | yes |
+| kodim01 | 9 | 34.6 | 11.1 | 3.11x | 8.84 | 3.92x | yes |
+| Matterhorn | 3 | 49.5 | 14.9 | 3.31x | 13.0 | 3.79x | yes |
+| Matterhorn | 5 | 109.9 | 29.2 | 3.76x | 34.3 | 3.20x | yes |
+| Matterhorn | 9 | 362.1 | 108.9 | 3.32x | 147.9 | 2.45x | yes |
+| scene 512 | 3 | 3.78 | 2.80 | 1.35x | 0.94 | 4.03x | yes |
+| scene 512 | 5 | 8.05 | 3.11 | 2.59x | 2.17 | 3.71x | yes |
+| scene 512 | 9 | 23.4 | 8.88 | 2.64x | 5.90 | 3.97x | yes |
+| Siemens star | 3 | 15.0 | 4.89 | 3.06x | 4.27 | 3.50x | yes |
+| Siemens star | 5 | 32.2 | 10.6 | 3.03x | 8.52 | 3.78x | yes |
+| Siemens star | 9 | 92.7 | 27.2 | 3.41x | 31.7 | 2.92x | yes |
+| text pattern | 3 | 15.0 | 4.60 | 3.27x | 3.68 | 4.09x | yes |
+| text pattern | 5 | 34.4 | 11.1 | 3.09x | 14.7 | 2.34x | yes |
+| text pattern | 9 | 94.8 | 46.0 | 2.06x | 41.9 | 2.26x | yes |
+| circles | 3 | 15.1 | 4.63 | 3.27x | 3.65 | 4.15x | yes |
+| circles | 5 | 33.1 | 9.30 | 3.56x | 8.53 | 3.88x | yes |
+| circles | 9 | 109.0 | 30.6 | 3.56x | 29.7 | 3.67x | yes |
+
+*Table 17. Per-image compute times for the six inputs in Figures 10 and 11 (Windows, single run, 4 threads and 4 processes).*
+
+Table 17 and Table 18 come from the Windows build (MSVC, MS-MPI), one run per
+cell, so they show that the programs work on every input rather than precise
+speedups. Images of about 0.4 megapixels or less finish in a few milliseconds,
+where process start-up and thread creation are a large part of the time. The
+benchmark sections above remain the reference for speedup.
+
+| Kernel k | Images run | OpenMP identical | MPI identical | Median OpenMP speedup | Median MPI speedup |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 58 | 58 of 58 | 58 of 58 | 2.54x | 3.98x |
+| 5 | 58 | 58 of 58 | 58 of 58 | 3.07x | 3.53x |
+| 9 | 58 | 58 of 58 | 56 of 58 | 3.03x | 3.27x |
+
+*Table 18. Results of the full batch of 58 images. Speedups are medians over the images whose sequential time is above 5 ms.*
+
+All 174 OpenMP outputs (58 images x 3 kernels) are identical to the sequential
+outputs. All MPI outputs are identical too, except two runs that MPI refuses on
+purpose (see Table 19). The full list of times is in
+`report/figs/more_inputs_times.csv`.
+
+### 5.5.2 Edge cases
+
+Figure 12 shows the smallest and most extreme inputs at k = 3. The 5x5 image,
+the 7x100 and 100x7 strips, a single bright pixel (impulse) and a flat grey
+image all give the expected result. The flat image stays exactly 128 everywhere
+because the kernel sums to zero. The impulse shows the kernel itself: a bright
+centre with dark neighbours.
+
+![Figure 12: Edge-case inputs and their k = 3 outputs](figs/fig12_edge_cases.png)
+
+*Figure 12. Edge-case inputs (top row) and their k = 3 outputs (bottom row). Small images are enlarged without smoothing.*
+
+| Case | What was run | Result |
+|---|---|---|
+| 5x5 image, k = 3 | seq, OpenMP 4 threads, MPI 4 processes | all three identical |
+| 5x5 image, k = 9 | seq, OpenMP 4 threads | identical |
+| 5x5 image, k = 9, MPI 4 processes | `mpiexec -n 4` | refused: "Too many processes for this image/kernel (rows per process < k/2). Use at most 1 processes for H=5, k=9"; one process gives the sequential output |
+| 7x100 and 100x7 strips, k = 3 and 9 | all three versions | identical, except 100x7 with k = 9 on 4 MPI processes, which is refused with the same message |
+| 512x512 RGBA image, k = 3 and 9 | all three versions | converted to one grey channel; identical |
+| Flat grey 128 and all-black image | k = 3 and 9, all three versions | every output pixel is 128; identical |
+| Single bright pixel (impulse) | k = 3 and 9, all three versions | kernel shape appears around the pixel; identical |
+| Salt-and-pepper noise | k = 3 and 9, all three versions | identical |
+| Odd size 1001x777 | all three versions | identical (see 5.1) |
+| Even kernel size (k = 4) | `hpf_seq` | `ERROR: k must be odd and >= 3` |
+| Zero threads | `hpf_omp ... 3 0 static` | `ERROR: threads must be positive` |
+| Missing image file | `hpf_seq nothere.png ...` | `ERROR: cannot load 'nothere.png'` |
+
+*Table 19. Edge cases and invalid inputs, with the result of each.*
+
+The MPI refusal is a deliberate check. Each process needs at least k/2 rows to
+send as halo to its neighbour, and a 5-row image cannot give four processes that
+many rows at k = 9. The program stops with a clear message instead of reading
+outside its rows.
+
+## 5.6 Conclusion
 
 The generated-image tests establish pixel-for-pixel agreement with the
 reference for all three implementations, including odd image dimensions,
