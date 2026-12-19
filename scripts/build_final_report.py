@@ -73,6 +73,9 @@ FIGURE_INDEX_TITLES = {
     "7": "OpenMP program flowchart",
     "8": "MPI distribution and halo-exchange flowchart",
     "9": "Output comparison for 3x3, 5x5 and 9x9 kernels",
+    "10": "Real inputs filtered with k = 3, 5 and 9",
+    "11": "Synthetic inputs filtered with k = 3, 5 and 9",
+    "12": "Edge-case inputs and their k = 3 outputs",
 }
 
 COVER_NAMES = (
