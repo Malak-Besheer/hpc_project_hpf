@@ -188,7 +188,7 @@ void collect(const string& dir, vector<string>& files) {
             string l = n; transform(l.begin(), l.end(), l.begin(), ::tolower);
             size_t d = l.find_last_of('.');
             string ext = d == string::npos ? "" : l.substr(d);
-            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp") files.push_back(full);
+            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") files.push_back(full);
         }
     } while (FindNextFileA(h, &fd));
     FindClose(h);
