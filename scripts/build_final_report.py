@@ -85,6 +85,9 @@ COVER_NAMES = (
     "Lina Tamer Yousri  23P0234",
     "Rawan Hany Shaker  23P0393",
 )
+GITHUB_URL = "https://github.com/Malak-Besheer/hpc_project_hpf"
+DRIVE_URL = "https://drive.google.com/drive/folders/1fnwtyhsafZgq7AgalDmDigo5tF5ycTUP?usp=sharing"
+COVER_LINK_SIZE = 9
 COVER_INSTRUCTORS = (
     "Dr. Mahmoud Moustafa",
     "Dr. Tamer Mostafa",
@@ -339,6 +342,7 @@ html, body {{ margin: 0; padding: 0; color: #{TEXT}; font-family: Arial, sans-se
 .cover .team {{ font-size: 16pt; font-weight: bold; margin: 18pt 0 4pt; }}
 .cover p {{ font-size: 16pt; margin: 2pt 0; }}
 .cover .submitted {{ font-weight: bold; margin-bottom: 5pt; }}
+.cover p.link {{ font-size: {COVER_LINK_SIZE}pt; margin: 2pt 0; }}
 main {{ margin: 0; padding: 0; }}
 .part {{ margin: 0; padding: 0; }}
 .part:not(:first-child) h1 {{ break-before: page; page-break-before: always; }}
@@ -387,6 +391,9 @@ a {{ color: #{NAVY}; }}
   <div class="names">{names}</div>
   <p class="submitted">Submitted to:</p>
   {instructors}
+  <p class="submitted" style="margin-top:20pt">Project code:</p>
+  <p class="link">GitHub: <a href="{GITHUB_URL}">{GITHUB_URL}</a></p>
+  <p class="link">Google Drive: <a href="{DRIVE_URL}">{DRIVE_URL}</a></p>
 </section>
 {indexes}
 <main>{sections}</main>
@@ -731,6 +738,27 @@ def configure_styles(document) -> None:
         style.font.size = Pt(BODY_SIZE)
 
 
+def add_hyperlink(paragraph, url: str, size: float) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    r_id = paragraph.part.relate_to(url, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink", is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    props = OxmlElement("w:rPr")
+    for tag, attrs in (("w:rFonts", {"w:ascii": "Arial", "w:hAnsi": "Arial"}), ("w:color", {"w:val": NAVY}), ("w:sz", {"w:val": str(int(size * 2))}), ("w:u", {"w:val": "single"})):
+        el = OxmlElement(tag)
+        for k, v in attrs.items():
+            el.set(qn(k), v)
+        props.append(el)
+    run.append(props)
+    text = OxmlElement("w:t")
+    text.text = url
+    run.append(text)
+    link.append(run)
+    paragraph._p.append(link)
+
+
 def add_cover(document) -> None:
     section = document.sections[0]
     section.page_width = Cm(21.0)
@@ -787,6 +815,18 @@ def add_cover(document) -> None:
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
         set_paragraph_format(paragraph, after=2, line_spacing=1.1)
         set_run_font(paragraph.add_run(instructor), size=COVER_BODY_SIZE)
+
+    code = document.add_paragraph()
+    code.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_paragraph_format(code, before=14, after=4)
+    set_run_font(code.add_run("Project code:"), size=COVER_BODY_SIZE, bold=True)
+
+    for label, url in (("GitHub: ", GITHUB_URL), ("Google Drive: ", DRIVE_URL)):
+        paragraph = document.add_paragraph()
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        set_paragraph_format(paragraph, after=2, line_spacing=1.1)
+        set_run_font(paragraph.add_run(label), size=COVER_LINK_SIZE)
+        add_hyperlink(paragraph, url, COVER_LINK_SIZE)
 
     body_section = document.add_section(WD_SECTION.NEW_PAGE)
     body_section.page_width = Cm(21.0)
@@ -853,6 +893,8 @@ def build_docx(
     add_index_pages(document, page_map)
     document.core_properties.title = "CSE421 High-Performance High-Pass Filter"
     document.core_properties.subject = "Sequential, OpenMP and MPI implementations"
+    document.core_properties.author = "Team 14"
+    document.core_properties.comments = ""
     heading_state = {"major": 0}
     for source_path in REPORT_PARTS:
         fragment = markdown_html(source_path)
