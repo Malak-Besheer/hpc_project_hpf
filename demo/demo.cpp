@@ -188,7 +188,7 @@ void collect(const string& dir, vector<string>& files) {
             string l = n; transform(l.begin(), l.end(), l.begin(), ::tolower);
             size_t d = l.find_last_of('.');
             string ext = d == string::npos ? "" : l.substr(d);
-            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") files.push_back(full);
+            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp") files.push_back(full);
         }
     } while (FindNextFileA(h, &fd));
     FindClose(h);
@@ -234,7 +234,7 @@ void doFolder() {
             string shown = name.size() > 34 ? name.substr(0, 34) : name;
             printf("%-34s %2d | %9.3f | %9.3f %5.2fx | %9.3f %5.2fx | %s\n", shown.c_str(), k, ts,
                    to, to > 0 ? ts / to : 0, tm, tm > 0 ? ts / tm : 0, tm < 0 ? (so ? "omp yes, MPI refused: too many processes for this tiny image" : "NO") : (so && sm ? "yes" : "NO"));
-            csv << name << "," << k << "," << ts << "," << to << "," << tm << "," << so << "," << sm << "\n";
+            csv << "\"" << name << "\"" << "," << k << "," << ts << "," << to << "," << tm << "," << so << "," << sm << "\n";
         }
     }
     csv.close();
